@@ -15,6 +15,8 @@ func ConnectToVault(address string) (VaultClient, error) {
 		return VaultClient{}, errors.Chain(err, "error connecting to remote vault")
 	}
 
+	// TODO: request information (vault version, encoder version, etc.)
+
 	return VaultClient{
 		Client: c,
 	}, nil

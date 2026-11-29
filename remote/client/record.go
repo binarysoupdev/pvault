@@ -22,8 +22,6 @@ func (v VaultClient) DeleteRecord(name string) (uuid.UUID, error) {
 }
 
 func (v VaultClient) LoadRecord(name string, password string) (record.Record, error) {
-	e := record_v3.Encoder{}
-
 	req := host.RecordRequest{
 		EncoderVersion: record_v3.VERSION,
 		Name:           name,
@@ -37,7 +35,7 @@ func (v VaultClient) LoadRecord(name string, password string) (record.Record, er
 		return nil, err
 	}
 
-	r, err := e.DecodeRecord(v.Client, "")
+	r, err := record_v3.Encoder{}.DecodeRecord(v.Client, "")
 	if err != nil {
 		return nil, errors.Chain(err, "error decoding record from host")
 	}

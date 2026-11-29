@@ -5,6 +5,7 @@ import (
 	config_flow "pvault/app/flow/config"
 	output_flow "pvault/app/flow/output"
 	vault_flow "pvault/app/flow/vault"
+	conn_flow "pvault/app/flow/vault/conn"
 	search_flow "pvault/app/flow/vault/search"
 
 	"github.com/binarysoupdev/go-commando/command"
@@ -42,12 +43,14 @@ func (cmd *UnlockCommand) Initialize() error {
 
 func (cmd UnlockCommand) Run(args []string) error {
 	search := search_flow.NewSearchFlow(cmd.Flags)
+	conn := conn_flow.NewConnFlow(cmd.Flags, cmd.Config.VaultPath)
 	cmd.ParseFlags(args)
 
-	v, err := vault_flow.OpenCurrentVault(cmd.Config.VaultPath)
+	v, err := conn.OpenVaultConnection()
 	if err != nil {
 		return err
 	}
+	defer v.Close()
 
 	names, err := vault_flow.SearchNames(v, *search.Term)
 	if err != nil {
