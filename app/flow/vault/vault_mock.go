@@ -24,9 +24,9 @@ func (VaultMock) Close() error {
 	return nil
 }
 
-func (m *VaultMock) SearchNames(term string) []string {
+func (m *VaultMock) SearchNames(term string) ([]string, error) {
 	m.SearchTermParam = term
-	return m.SearchResults
+	return m.SearchResults, nil
 }
 
 func (m *VaultMock) ValidateRecord(r record.Record) error {

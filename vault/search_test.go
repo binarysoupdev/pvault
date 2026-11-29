@@ -22,7 +22,7 @@ func TestSearchNamesReturnsAllNamesSortedWhenTermEmpty(t *testing.T) {
 	}
 
 	//-- act
-	res := v.SearchNames("")
+	res, _ := v.SearchNames("")
 
 	//-- assert
 	assert.Equal(t, []string{NAMES[1], NAMES[2], NAMES[0]}, res)
@@ -41,7 +41,7 @@ func TestSearchNamesReturnsOnlyMatchesSortedWhenTermNotEmpty(t *testing.T) {
 	}
 
 	//-- act
-	res := v.SearchNames("foo")
+	res, _ := v.SearchNames("foo")
 
 	//-- assert
 	assert.Equal(t, []string{NAMES[2], NAMES[0]}, res)

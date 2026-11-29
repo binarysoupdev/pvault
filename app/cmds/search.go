@@ -3,6 +3,7 @@ package cmds
 import (
 	"pvault/app/config"
 	config_flow "pvault/app/flow/config"
+	vault_flow "pvault/app/flow/vault"
 	conn_flow "pvault/app/flow/vault/conn"
 	search_flow "pvault/app/flow/vault/search"
 
@@ -44,5 +45,11 @@ func (cmd SearchCommand) Run(args []string) error {
 	}
 	defer v.Close()
 
-	return search.Display(v)
+	names, err := vault_flow.SearchNames(v, *search.Term)
+	if err != nil {
+		return err
+	}
+
+	search.Display(names)
+	return nil
 }

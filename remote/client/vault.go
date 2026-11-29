@@ -5,25 +5,25 @@ import (
 	"github.com/binarysoupdev/go-extensions/errors"
 )
 
-type Vault struct {
-	client client.Client
+type VaultClient struct {
+	client.Client
 }
 
-func ConnectToVault(address string) (Vault, error) {
+func ConnectToVault(address string) (VaultClient, error) {
 	c, err := client.Connect(address)
 	if err != nil {
-		return Vault{}, errors.Chain(err, "error connecting to remote vault")
+		return VaultClient{}, errors.Chain(err, "error connecting to remote vault")
 	}
 
-	return Vault{
-		client: c,
+	return VaultClient{
+		Client: c,
 	}, nil
 }
 
-func (v Vault) Close() error {
-	return v.client.Close()
+func (v VaultClient) Close() error {
+	return v.Client.Close()
 }
 
-func (v Vault) RemoteAddress() string {
-	return v.client.RemoteAddr().String()
+func (v VaultClient) RemoteAddress() string {
+	return v.RemoteAddr().String()
 }

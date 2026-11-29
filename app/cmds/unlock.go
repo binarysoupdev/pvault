@@ -49,7 +49,12 @@ func (cmd UnlockCommand) Run(args []string) error {
 		return err
 	}
 
-	name, err := search.Select(v)
+	names, err := vault_flow.SearchNames(v, *search.Term)
+	if err != nil {
+		return err
+	}
+
+	name, err := search.Select(names)
 	if err != nil {
 		return err
 	}

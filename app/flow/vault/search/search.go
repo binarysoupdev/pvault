@@ -3,7 +3,6 @@ package search_flow
 import (
 	"flag"
 	"pvault/app/flow/prompt"
-	vault_flow "pvault/app/flow/vault"
 	"strings"
 
 	"github.com/binarysoupdev/go-extensions/errors"
@@ -14,46 +13,33 @@ var RESULT_STYLE = style.New(style.YELLOW)
 var HIGHLIGHT_STYLE = style.New(style.YELLOW, style.UNDERLINE)
 
 type SearchFlow struct {
-	term *string
+	Term *string
 }
 
 func NewSearchFlow(flags *flag.FlagSet) SearchFlow {
 	return SearchFlow{
-		term: flags.String("s", "", "the search term"),
+		Term: flags.String("s", "", "the search term"),
 	}
 }
 
-func (f SearchFlow) Display(v vault_flow.Vault) error {
-	matches := v.SearchNames(*f.term)
-
-	if len(matches) == 0 {
-		return errors.New("no matches found")
-	}
-
-	f.displayMatches(matches)
-	return nil
+func (f SearchFlow) Display(names []string) {
+	f.displayMatches(names)
 }
 
-func (f SearchFlow) Select(v vault_flow.Vault) (string, error) {
-	matches := v.SearchNames(*f.term)
-
-	if len(matches) == 0 {
-		return "", errors.New("no matches found")
+func (f SearchFlow) Select(names []string) (string, error) {
+	if len(names) == 1 {
+		f.displayMatch(names[0], 0)
+		return names[0], nil
 	}
 
-	if len(matches) == 1 {
-		f.displayMatch(matches[0], 0)
-		return matches[0], nil
-	}
-
-	f.displayMatches(matches)
+	f.displayMatches(names)
 	index := prompt.Number("Enter INDEX: ", -1)
 
-	if index < 0 || index >= len(matches) {
+	if index < 0 || index >= len(names) {
 		return "", errors.Format("invalid index \"%d\"", index)
 	}
 
-	return matches[index], nil
+	return names[index], nil
 }
 
 func (f SearchFlow) displayMatches(matches []string) {
@@ -63,8 +49,8 @@ func (f SearchFlow) displayMatches(matches []string) {
 }
 
 func (f SearchFlow) displayMatch(match string, index int) {
-	start := strings.Index(strings.ToLower(match), strings.ToLower(*f.term))
-	end := start + len(*f.term)
+	start := strings.Index(strings.ToLower(match), strings.ToLower(*f.Term))
+	end := start + len(*f.Term)
 
 	RESULT_STYLE.Printf("[%d] %s", index, match[:start])
 	HIGHLIGHT_STYLE.Print(match[start:end])

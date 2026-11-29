@@ -3,7 +3,6 @@ package host
 import (
 	"pvault/vault"
 
-	"github.com/binarysoupdev/cryptool/net/conn"
 	"github.com/binarysoupdev/cryptool/net/host"
 	"github.com/binarysoupdev/got-style/style"
 )
@@ -27,9 +26,4 @@ func (Host) Log(status int, _ int, v any) {
 	case host.S_LOST_CLIENT:
 		style.Delete.Printf("[-] %v\n", v)
 	}
-}
-
-func (h Host) Handle(_ int, c *conn.Conn) error {
-	c.SendMessage([]byte(h.Vault.Meta.Nickname))
-	return nil
 }

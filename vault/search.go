@@ -2,7 +2,7 @@ package vault
 
 import "slices"
 
-func (v Vault) SearchNames(term string) []string {
+func (v Vault) SearchNames(term string) ([]string, error) {
 	var matches []string
 
 	if term == "" {
@@ -12,5 +12,5 @@ func (v Vault) SearchNames(term string) []string {
 	}
 
 	slices.Sort(matches)
-	return matches
+	return matches, nil
 }
