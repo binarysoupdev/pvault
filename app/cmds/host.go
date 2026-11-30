@@ -4,9 +4,8 @@ import (
 	"pvault/app/config"
 	config_flow "pvault/app/flow/config"
 	vault_flow "pvault/app/flow/vault"
-	"pvault/remote/host"
 
-	crypt_host "github.com/binarysoupdev/cryptool/net/host"
+	crypt_net "github.com/binarysoupdev/cryptool/net"
 	"github.com/binarysoupdev/go-commando/command"
 	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/binarysoupdev/go-extensions/json"
@@ -40,19 +39,28 @@ func (cmd HostCommand) Run(args []string) error {
 	port := cmd.Flags.String("port", "8080", "the port to run on")
 	cmd.Flags.Parse(args)
 
-	h, err := crypt_host.Open(*port)
-	if err != nil {
-		return errors.Chain(err, "error opening host")
-	}
-	defer h.Close()
-
 	v, err := vault_flow.OpenCurrentVault(cmd.Config.VaultPath)
 	if err != nil {
 		return err
 	}
 
+	h, err := crypt_net.OpenHost(*port)
+	if err != nil {
+		return errors.Chain(err, "error opening host")
+	}
+	defer h.Close()
+
 	style.BoldInfo.Printf("Listening at: %s\n", h.Addr())
-	h.Listen(host.NewHost(v), 1)
+
+	h.Listen(func(_ int, c *crypt_net.Conn) {
+		style.Create.Printf("[+] Connected to Client: %s\n", c.RemoteAddr().String())
+		for {
+			if err := v.HandleRequest(c); err != nil {
+				style.Error.Printf("[x] %s\n", err)
+				break
+			}
+		}
+	}, 1)
 
 	return nil
 }

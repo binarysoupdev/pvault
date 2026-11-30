@@ -1,7 +1,7 @@
-package client
+package remote_flow
 
 import (
-	"pvault/remote/host"
+	"pvault/vault"
 	"pvault/vault/record"
 	record_v3 "pvault/vault/record/encoder/v3"
 
@@ -9,33 +9,33 @@ import (
 	"github.com/google/uuid"
 )
 
-func (v VaultClient) ValidateRecord(r record.Record) error {
+func (Client) ValidateRecord(r record.Record) error {
 	return errors.New("not implemented")
 }
 
-func (v VaultClient) SaveRecord(r record.Record, password string) error {
+func (Client) SaveRecord(r record.Record, password string) error {
 	return errors.New("not implemented")
 }
 
-func (v VaultClient) DeleteRecord(name string) (uuid.UUID, error) {
+func (Client) DeleteRecord(name string) (uuid.UUID, error) {
 	return uuid.Nil, errors.New("not implemented")
 }
 
-func (v VaultClient) LoadRecord(name string, password string) (record.Record, error) {
-	req := host.RecordRequest{
+func (c Client) LoadRecord(name string, password string) (record.Record, error) {
+	req := vault.RecordRequest{
 		EncoderVersion: record_v3.VERSION,
 		Name:           name,
 		Password:       password,
 	}
-	if err := sendRequest(v, host.REQ_LOAD_RECORD, req); err != nil {
+	if err := writeRequest(c.Conn, vault.REQ_LOAD_RECORD, req); err != nil {
 		return nil, err
 	}
 
-	if err := v.checkResponse(); err != nil {
+	if err := readResponse(c.Conn); err != nil {
 		return nil, err
 	}
 
-	r, err := record_v3.Encoder{}.DecodeRecord(v.Client, "")
+	r, err := record_v3.Encoder{}.DecodeRecord(c.Client, "")
 	if err != nil {
 		return nil, errors.Chain(err, "error decoding record from host")
 	}

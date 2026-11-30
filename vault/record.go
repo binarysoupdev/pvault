@@ -3,8 +3,11 @@ package vault
 import (
 	"pvault/vault/database"
 	"pvault/vault/record"
+	record_encoder "pvault/vault/record/encoder"
 
+	crypt_net "github.com/binarysoupdev/cryptool/net"
 	"github.com/binarysoupdev/go-extensions/errors"
+	"github.com/binarysoupdev/go-extensions/json"
 	"github.com/google/uuid"
 )
 
@@ -90,4 +93,43 @@ func (v Vault) DeleteRecord(name string) (uuid.UUID, error) {
 
 	v.Log.Printf("[-] deleted vault record %s with name \"%s\"\n", id.String(), name)
 	return id, nil
+}
+
+//=======================================================
+
+type RecordRequest struct {
+	EncoderVersion uint
+	Name           string
+	Password       string
+}
+
+func (v Vault) HandleLoadRecordRequest(c *crypt_net.Conn) error {
+	v.Log.Printf("[=] received load record request from \"%s\"\n", c.RemoteAddr())
+
+	body, err := readRequestBody(c)
+	if err != nil {
+		return err
+	}
+	req, err := json.Unmarshal[RecordRequest](body)
+	if err != nil {
+		return writeErrorResponse(c, errors.Chain(err, "invalid record request"))
+	}
+
+	e, err := record_encoder.Select(req.EncoderVersion)
+	if err != nil {
+		return writeErrorResponse(c, err)
+	}
+
+	r, err := v.LoadRecord(req.Name, req.Password)
+	if err != nil {
+		return writeErrorResponse(c, errors.Chain(err, "error loading record"))
+	}
+
+	if err := writeResponseOK(c); err != nil {
+		return err
+	}
+	if err := e.EncodeRecord(c, "", r); err != nil {
+		return errors.Chain(err, "error encoding record response")
+	}
+	return nil
 }
