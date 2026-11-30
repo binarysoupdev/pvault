@@ -32,7 +32,7 @@ func LoadRecord(db Encoder, path string, id uuid.UUID, password string) (record.
 
 	r, err := db.DecodeRecord(file, password)
 	if err != nil {
-		return nil, errors.Chain(err, "error decoding record")
+		return nil, err
 	}
 
 	return r, nil

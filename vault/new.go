@@ -1,6 +1,8 @@
 package vault
 
 import (
+	"io"
+	"log"
 	"os"
 	db_v3 "pvault/vault/database/encoder/v3"
 	"pvault/vault/index"
@@ -17,6 +19,7 @@ func New(path, nickname string) Vault {
 		DatabaseEncoder: db_v3.Encoder{},
 		Meta:            meta.New(db_v3.VERSION, nickname),
 		Map:             index.IndexMap{},
+		Log:             log.New(io.Discard, "", log.Ldate|log.Ltime),
 	}
 }
 
@@ -41,6 +44,10 @@ func InitializeNew(path, name string) (Vault, error) {
 	err = v.SaveIndex()
 	if err != nil {
 		return Vault{}, err
+	}
+
+	if err := v.OpenLog(); err == nil {
+		v.Log.Printf("[+] vault initialized @v%d\n", v.Meta.DatabaseVersion)
 	}
 
 	return v, nil

@@ -34,6 +34,7 @@ func (v Vault) SaveRecord(r record.Record, password string) error {
 
 	err = database.SaveRecord(v.DatabaseEncoder, v.Path, r, password)
 	if err != nil {
+		v.Log.Printf("[x] save record failed for name \"%s\"\n  %s\n", r.GetName(), err)
 		return errors.Chain(err, "error saving record")
 	}
 
@@ -48,6 +49,7 @@ func (v Vault) SaveRecord(r record.Record, password string) error {
 		return err
 	}
 
+	v.Log.Printf("[+] saved vault record %s with name \"%s\"\n", r.GetID().String(), r.GetName())
 	return nil
 }
 
@@ -59,9 +61,11 @@ func (v Vault) LoadRecord(name string, password string) (record.Record, error) {
 
 	r, err := database.LoadRecord(v.DatabaseEncoder, v.Path, id, password)
 	if err != nil {
-		return nil, errors.Chain(err, "error loading record")
+		v.Log.Printf("[x] load record failed for name \"%s\"\n  %s\n", name, err)
+		return nil, err
 	}
 
+	v.Log.Printf("[=] loaded vault record %s with name \"%s\"\n", id.String(), name)
 	return r, nil
 }
 
@@ -73,7 +77,8 @@ func (v Vault) DeleteRecord(name string) (uuid.UUID, error) {
 
 	err := database.DeleteRecord(v.DatabaseEncoder, v.Path, id)
 	if err != nil {
-		return uuid.Nil, errors.Chain(err, "error deleting record")
+		v.Log.Printf("[x] delete record failed for name \"%s\"\n  %s\n", name, err)
+		return id, errors.Chain(err, "error deleting record")
 	}
 
 	delete(v.Map, name)
@@ -83,5 +88,6 @@ func (v Vault) DeleteRecord(name string) (uuid.UUID, error) {
 		return id, err
 	}
 
+	v.Log.Printf("[-] deleted vault record %s with name \"%s\"\n", id.String(), name)
 	return id, nil
 }

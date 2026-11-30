@@ -14,8 +14,6 @@ import (
 	"pvault/version"
 
 	"github.com/binarysoupdev/go-commando/command"
-	"github.com/binarysoupdev/go-commando/logger"
-	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/binarysoupdev/go-extensions/json"
 	"github.com/binarysoupdev/got-style/style"
 )
@@ -28,7 +26,7 @@ func main() {
 		return
 	}
 
-	if err := runApp(runner); err != nil {
+	if err := runner.RunCommand(os.Args[1], os.Args[2:]); err != nil {
 		style.BoldError.Print("ERROR: ")
 		fmt.Println(err)
 	}
@@ -37,16 +35,6 @@ func main() {
 func printDefault(runner command.Runner) {
 	version.Print()
 	runner.ListCommands()
-}
-
-func runApp(runner command.Runner) error {
-	log, err := logger.OpenFile(logPath())
-	if err != nil {
-		return errors.Chain(err, "error opening logger")
-	}
-	defer log.Close()
-
-	return runner.RunCommand(os.Args[1], os.Args[2:])
 }
 
 //=================================================
@@ -77,13 +65,4 @@ func configPath() string {
 	}
 
 	return filepath.Join(build.DataPath(), "config.json")
-}
-
-func logPath() string {
-	val := os.Getenv("LOG")
-	if val != "" {
-		return val
-	}
-
-	return filepath.Join(build.DataPath(), "log.txt")
 }

@@ -12,5 +12,7 @@ func (v Vault) SearchNames(term string) ([]string, error) {
 	}
 
 	slices.Sort(matches)
+
+	v.Log.Printf("%d matched found for search term \"%s\"\n", len(matches), term)
 	return matches, nil
 }

@@ -8,8 +8,6 @@ import (
 	"pvault/vault"
 	"time"
 
-	"github.com/binarysoupdev/go-commando/logger"
-
 	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/binarysoupdev/got-style/style"
 )
@@ -34,8 +32,11 @@ func OpenLegacyVault(path string) (vault.Vault, error) {
 		return vault.Vault{}, errors.New("vault not found (run \"vault -init\" to create)")
 	}
 	if err != nil {
-		logger.LogError(err)
-		return vault.Vault{}, errors.New("error opening vault (unsupported or malformed)")
+		return vault.Vault{}, errors.Chain(err, "error opening vault (unsupported or malformed)")
+	}
+
+	if err := v.OpenLog(); err != nil {
+		return vault.Vault{}, err
 	}
 
 	return v, nil
@@ -47,7 +48,7 @@ func BackupVault(v vault.Vault, cfg config.Config) error {
 		return errors.Chain(err, "error validating \"config.backup_path\"")
 	}
 
-	path := filepath.Join(cfg.BackupPath, fmt.Sprintf("%s (v%d)", time.Now().Format(time.DateTime), v.GetVersion()))
+	path := filepath.Join(cfg.BackupPath, fmt.Sprintf("%s (@v%d)", time.Now().Format(time.DateTime), v.GetVersion()))
 
 	err = os.MkdirAll(path, 0755)
 	if err != nil {
@@ -56,12 +57,9 @@ func BackupVault(v vault.Vault, cfg config.Config) error {
 
 	err = v.Backup(path)
 	if err != nil {
-		logger.LogError(err)
-		return errors.New("error backing vault")
+		return errors.Chain(err, "error backing vault")
 	}
 
-	logger.Logf("[+] create backup %s", path)
 	style.BoldCreate.Printf("[+] Created Backup \"%s\"\n", path)
-
 	return nil
 }
