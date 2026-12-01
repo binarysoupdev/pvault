@@ -58,7 +58,7 @@ func (cmd CopyCommand) Run(args []string) error {
 	show := cmd.Flags.Bool("show", false, "print to console")
 	cmd.ParseFlags(args)
 
-	v, err := remote.OpenVault()
+	v, err := remote.ConnectToVault()
 	if err != nil {
 		return err
 	}

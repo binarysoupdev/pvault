@@ -39,7 +39,7 @@ func (cmd SearchCommand) Run(args []string) error {
 	remote := remote_flow.NewRemoteFlow(cmd.Flags, cmd.Config.VaultPath)
 	cmd.ParseFlags(args)
 
-	v, err := remote.OpenVault()
+	v, err := remote.ConnectToVault()
 	if err != nil {
 		return err
 	}

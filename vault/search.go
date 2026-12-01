@@ -1,6 +1,7 @@
 package vault
 
 import (
+	"pvault/net"
 	"slices"
 
 	crypt_net "github.com/binarysoupdev/cryptool/net"
@@ -39,7 +40,7 @@ func (v Vault) HandleSearchRequest(c *crypt_net.Conn) error {
 	}
 	req, err := json.Unmarshal[SearchRequest](body)
 	if err != nil {
-		return writeErrorResponse(c, errors.Chain(err, "invalid search request"))
+		return net.WriteErrorResponse(c, errors.Chain(err, "invalid search request"))
 	}
 
 	names, _ := v.SearchNames(req.Term)
@@ -47,7 +48,7 @@ func (v Vault) HandleSearchRequest(c *crypt_net.Conn) error {
 	res := SearchResponse{
 		Names: names,
 	}
-	if err := writeJSONResponse(c, res); err != nil {
+	if err := net.WriteJSONResponse(c, res); err != nil {
 		return errors.Chain(err, "error sending search response")
 	}
 

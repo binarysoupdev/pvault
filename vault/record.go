@@ -1,6 +1,7 @@
 package vault
 
 import (
+	"pvault/net"
 	"pvault/vault/database"
 	"pvault/vault/record"
 	record_encoder "pvault/vault/record/encoder"
@@ -112,20 +113,20 @@ func (v Vault) HandleLoadRecordRequest(c *crypt_net.Conn) error {
 	}
 	req, err := json.Unmarshal[RecordRequest](body)
 	if err != nil {
-		return writeErrorResponse(c, errors.Chain(err, "invalid record request"))
+		return net.WriteErrorResponse(c, errors.Chain(err, "invalid record request"))
 	}
 
 	e, err := record_encoder.Select(req.EncoderVersion)
 	if err != nil {
-		return writeErrorResponse(c, err)
+		return net.WriteErrorResponse(c, err)
 	}
 
 	r, err := v.LoadRecord(req.Name, req.Password)
 	if err != nil {
-		return writeErrorResponse(c, errors.Chain(err, "error loading record"))
+		return net.WriteErrorResponse(c, errors.Chain(err, "error loading record"))
 	}
 
-	if err := writeResponseOK(c); err != nil {
+	if err := net.WriteResponseOK(c); err != nil {
 		return err
 	}
 	if err := e.EncodeRecord(c, "", r); err != nil {
