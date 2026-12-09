@@ -2,9 +2,8 @@ package vault
 
 import (
 	"encoding/binary"
-	"pvault/net"
 
-	crypt_net "github.com/binarysoupdev/cryptool/net"
+	"github.com/binarysoupdev/cryptool/net"
 	"github.com/binarysoupdev/go-extensions/errors"
 )
 
@@ -14,7 +13,7 @@ const (
 	REQ_LOAD_RECORD = iota
 )
 
-func (v Vault) HandleRequest(c *crypt_net.Conn) error {
+func (v Vault) HandleRequest(c net.Conn) error {
 	req, err := readRequestType(c)
 	if err != nil {
 		return err
@@ -28,25 +27,25 @@ func (v Vault) HandleRequest(c *crypt_net.Conn) error {
 	case REQ_LOAD_RECORD:
 		return v.HandleLoadRecordRequest(c)
 	default:
-		return net.WriteErrorResponse(c, errors.Format("invalid request type \"%d\"", req))
+		return c.SendResultError(errors.Format("invalid request type \"%d\"", req))
 	}
 }
 
-func readRequestType(c *crypt_net.Conn) (uint16, error) {
+func readRequestType(c net.Conn) (uint16, error) {
 	req, err := c.ReadMessage()
 	if err != nil {
 		return REQ_QUIT, nil
 	}
 
 	if len(req) < 2 {
-		return 0, net.WriteErrorResponse(c, errors.Format("request type too short (len %d)", len(req)))
+		return 0, c.SendResultError(errors.Format("request type too short (len %d)", len(req)))
 	}
 	return binary.BigEndian.Uint16(req), nil
 }
 
 //=========================================
 
-func readRequestBody(c *crypt_net.Conn) ([]byte, error) {
+func readRequestBody(c net.Conn) ([]byte, error) {
 	body, err := c.ReadMessage()
 	if err != nil {
 		return nil, errors.Chain(err, "error reading request body")

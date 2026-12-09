@@ -1,17 +1,12 @@
 package cmds
 
 import (
-	"bytes"
-	"crypto/rand"
 	"pvault/app/config"
 	config_flow "pvault/app/flow/config"
 	"pvault/app/flow/prompt"
 	vault_flow "pvault/app/flow/vault"
-	"pvault/net"
-	"pvault/vault"
 
-	"github.com/binarysoupdev/cryptool/crypt"
-	crypt_net "github.com/binarysoupdev/cryptool/net"
+	"github.com/binarysoupdev/cryptool/net"
 	"github.com/binarysoupdev/go-commando/command"
 	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/binarysoupdev/go-extensions/json"
@@ -55,80 +50,28 @@ func (cmd HostCommand) Run(args []string) error {
 		return errors.New("passwords do not match")
 	}
 
-	s, err := crypt_net.StartServer(*port)
+	h, err := net.StartSecureHost(*port, password)
 	if err != nil {
-		return errors.Chain(err, "error starting server")
+		return errors.ChainFormat(err, "error starting host on port %s", *port)
 	}
-	defer s.Close()
+	defer h.Close()
 
-	style.BoldInfo.Printf("Listening at: %s\n", s.Addr())
+	style.BoldInfo.Printf("Listening at: %s\n", h.Addr())
 
-	s.Listen(func(_ int, c *crypt_net.Conn) {
-		if err := cmd.handle(c, v, password); err != nil {
-			style.Error.Printf("[x] %s\n", err)
-		}
-	}, 1)
+	h.Listen(1,
+		func(_ int, c net.Conn) {
+			style.Create.Printf("[+] Connected to Client: %s\n", c.RemoteAddr().String())
 
-	return nil
-}
-
-func (cmd HostCommand) handle(c *crypt_net.Conn, v vault.Vault, password string) error {
-	style.Create.Printf("[+] Connected to Client: %s\n", c.RemoteAddr().String())
-
-	if err := cmd.encryptConnection(c, password); err != nil {
-		return errors.Chain(err, "error encrypting connection")
-	}
-	style.Create.Println("[+] client authenticated")
-
-	for {
-		if err := v.HandleRequest(c); err != nil {
-			return err
-		}
-	}
-}
-
-func (cmd HostCommand) encryptConnection(c *crypt_net.Conn, password string) error {
-	crypt, salt := crypt.NewFromPassword(password)
-
-	if err := c.WriteMessage(salt); err != nil {
-		return errors.Chain(err, "error writing salt")
-	}
-
-	const CHALLENGE_SIZE = 256
-	challenge := make([]byte, CHALLENGE_SIZE)
-	rand.Read(challenge)
-
-	if err := c.WriteMessage(challenge); err != nil {
-		return errors.Chain(err, "error writing challenge")
-	}
-
-	if err := cmd.validateChallenge(c, crypt, challenge); err != nil {
-		net.WriteErrorResponse(c, err)
-		return err
-	}
-
-	if err := net.WriteResponseOK(c); err != nil {
-		return err
-	}
-
-	c.SetEncryption(crypt)
-	return nil
-}
-
-func (cmd HostCommand) validateChallenge(c *crypt_net.Conn, crypt crypt.Crypt, challenge []byte) error {
-	res, err := c.ReadMessage()
-	if err != nil {
-		return errors.Chain(err, "error reading challenge message")
-	}
-
-	plaintext, err := crypt.Decrypt(res)
-	if err != nil {
-		return errors.Chain(err, "error decrypting challenge")
-	}
-
-	if !bytes.Equal(plaintext, challenge) {
-		return errors.New("challenges do not match")
-	}
+			for {
+				if err := v.HandleRequest(c); err != nil {
+					style.Error.Printf("[x] %s\n", err)
+					break
+				}
+			}
+		},
+		func(err error) {
+			style.Error.Printf("[x] error accepting new client\n  %s\n", err)
+		})
 
 	return nil
 }

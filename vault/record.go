@@ -1,12 +1,11 @@
 package vault
 
 import (
-	"pvault/net"
 	"pvault/vault/database"
 	"pvault/vault/record"
 	record_encoder "pvault/vault/record/encoder"
 
-	crypt_net "github.com/binarysoupdev/cryptool/net"
+	"github.com/binarysoupdev/cryptool/net"
 	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/binarysoupdev/go-extensions/json"
 	"github.com/google/uuid"
@@ -104,7 +103,7 @@ type RecordRequest struct {
 	Password       string
 }
 
-func (v Vault) HandleLoadRecordRequest(c *crypt_net.Conn) error {
+func (v Vault) HandleLoadRecordRequest(c net.Conn) error {
 	v.Log.Printf("[=] received load record request from \"%s\"\n", c.RemoteAddr())
 
 	body, err := readRequestBody(c)
@@ -113,20 +112,20 @@ func (v Vault) HandleLoadRecordRequest(c *crypt_net.Conn) error {
 	}
 	req, err := json.Unmarshal[RecordRequest](body)
 	if err != nil {
-		return net.WriteErrorResponse(c, errors.Chain(err, "invalid record request"))
+		return c.SendResultError(errors.Chain(err, "invalid record request"))
 	}
 
 	e, err := record_encoder.Select(req.EncoderVersion)
 	if err != nil {
-		return net.WriteErrorResponse(c, err)
+		return c.SendResultError(err)
 	}
 
 	r, err := v.LoadRecord(req.Name, req.Password)
 	if err != nil {
-		return net.WriteErrorResponse(c, errors.Chain(err, "error loading record"))
+		return c.SendResultError(err)
 	}
 
-	if err := net.WriteResponseOK(c); err != nil {
+	if err := c.SendResultOK(); err != nil {
 		return err
 	}
 	if err := e.EncodeRecord(c, "", r); err != nil {

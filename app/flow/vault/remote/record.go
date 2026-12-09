@@ -1,7 +1,6 @@
 package remote_flow
 
 import (
-	"pvault/net"
 	"pvault/vault"
 	"pvault/vault/record"
 	record_v3 "pvault/vault/record/encoder/v3"
@@ -28,15 +27,14 @@ func (v Vault) LoadRecord(name string, password string) (record.Record, error) {
 		Name:           name,
 		Password:       password,
 	}
-	if err := writeRequest(v.Conn, vault.REQ_LOAD_RECORD, req); err != nil {
+	if err := writeRequest(v.conn, vault.REQ_LOAD_RECORD, req); err != nil {
 		return nil, err
 	}
 
-	if err := net.ReadResponse(v.Conn); err != nil {
+	if err := v.conn.CheckResult(); err != nil {
 		return nil, err
 	}
-
-	r, err := record_v3.Encoder{}.DecodeRecord(v.Conn, "")
+	r, err := record_v3.Encoder{}.DecodeRecord(&v.conn, "")
 	if err != nil {
 		return nil, errors.Chain(err, "error decoding record from host")
 	}

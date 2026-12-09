@@ -1,10 +1,9 @@
 package vault
 
 import (
-	"pvault/net"
 	"slices"
 
-	crypt_net "github.com/binarysoupdev/cryptool/net"
+	"github.com/binarysoupdev/cryptool/net"
 	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/binarysoupdev/go-extensions/json"
 )
@@ -31,7 +30,7 @@ func (v Vault) SearchNames(term string) ([]string, error) {
 	return matches, nil
 }
 
-func (v Vault) HandleSearchRequest(c *crypt_net.Conn) error {
+func (v Vault) HandleSearchRequest(c net.Conn) error {
 	v.Log.Printf("[=] received search request from \"%s\"\n", c.RemoteAddr())
 
 	body, err := readRequestBody(c)
@@ -40,7 +39,7 @@ func (v Vault) HandleSearchRequest(c *crypt_net.Conn) error {
 	}
 	req, err := json.Unmarshal[SearchRequest](body)
 	if err != nil {
-		return net.WriteErrorResponse(c, errors.Chain(err, "invalid search request"))
+		return c.SendResultError(errors.Chain(err, "invalid search request"))
 	}
 
 	names, _ := v.SearchNames(req.Term)
@@ -48,9 +47,10 @@ func (v Vault) HandleSearchRequest(c *crypt_net.Conn) error {
 	res := SearchResponse{
 		Names: names,
 	}
-	if err := net.WriteJSONResponse(c, res); err != nil {
-		return errors.Chain(err, "error sending search response")
-	}
+	bytes, _ := json.Marshal(res)
 
-	return nil
+	if err := c.SendResultOK(); err != nil {
+		return err
+	}
+	return c.WriteMessage(bytes)
 }
