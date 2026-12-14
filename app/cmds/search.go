@@ -36,10 +36,10 @@ func (cmd *SearchCommand) Initialize() error {
 
 func (cmd SearchCommand) Run(args []string) error {
 	search := search_flow.NewSearchFlow(cmd.Flags)
-	remote := remote_flow.NewRemoteFlow(cmd.Flags, cmd.Config.VaultPath)
+	remote := remote_flow.NewRemoteFlow(cmd.Flags)
 	cmd.ParseFlags(args)
 
-	v, err := remote.ConnectToVault()
+	v, err := vault_flow.OpenLocalOrRemote(cmd.Config.VaultPath, remote)
 	if err != nil {
 		return err
 	}

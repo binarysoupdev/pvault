@@ -1,32 +1,31 @@
 package remote_flow
 
 import (
+	"encoding/json"
 	"pvault/vault"
 
 	"github.com/binarysoupdev/go-extensions/errors"
-	"github.com/binarysoupdev/go-extensions/json"
 )
 
 func (v Vault) SearchNames(term string) ([]string, error) {
 	req := vault.SearchRequest{
 		Term: term,
 	}
-	if err := writeRequest(v.conn, vault.REQ_SEARCH, req); err != nil {
+
+	if _, err := v.Write([]byte{vault.REQUEST_SEARCH}); err != nil {
+		return nil, err
+	}
+	if err := json.NewEncoder(v).Encode(req); err != nil {
 		return nil, err
 	}
 
-	if err := v.conn.CheckResult(); err != nil {
-		return nil, err
-	}
-	bytes, err := v.conn.ReadMessage()
-	if err != nil {
+	if err := v.checkResponse(); err != nil {
 		return nil, err
 	}
 
-	res, err := json.Unmarshal[vault.SearchResponse](bytes)
-	if err != nil {
+	res := vault.SearchResponse{}
+	if err := json.NewDecoder(v).Decode(&res); err != nil {
 		return nil, errors.Chain(err, "error decoding search result")
 	}
-
 	return res.Names, nil
 }

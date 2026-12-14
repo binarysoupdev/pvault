@@ -1,20 +1,12 @@
 package vault
 
 import (
+	"encoding/json"
+	"io"
 	"slices"
 
-	"github.com/binarysoupdev/cryptool/net"
 	"github.com/binarysoupdev/go-extensions/errors"
-	"github.com/binarysoupdev/go-extensions/json"
 )
-
-type SearchRequest struct {
-	Term string
-}
-
-type SearchResponse struct {
-	Names []string
-}
 
 func (v Vault) SearchNames(term string) ([]string, error) {
 	var matches []string
@@ -30,27 +22,32 @@ func (v Vault) SearchNames(term string) ([]string, error) {
 	return matches, nil
 }
 
-func (v Vault) HandleSearchRequest(c net.Conn) error {
-	v.Log.Printf("[=] received search request from \"%s\"\n", c.RemoteAddr())
+//==========================================================
 
-	body, err := readRequestBody(c)
-	if err != nil {
+const REQUEST_SEARCH = 0
+
+type SearchRequest struct {
+	Term string
+}
+type SearchResponse struct {
+	Names []string
+}
+
+func (v Vault) HandleSearchRequest(req io.Reader, res io.Writer) error {
+	search := SearchRequest{}
+
+	if err := json.NewDecoder(req).Decode(&search); err != nil {
+		return errors.Chain(err, "invalid search request")
+	}
+
+	names, _ := v.SearchNames(search.Term)
+
+	if _, err := res.Write([]byte{0}); err != nil {
 		return err
 	}
-	req, err := json.Unmarshal[SearchRequest](body)
-	if err != nil {
-		return c.SendResultError(errors.Chain(err, "invalid search request"))
-	}
-
-	names, _ := v.SearchNames(req.Term)
-
-	res := SearchResponse{
-		Names: names,
-	}
-	bytes, _ := json.Marshal(res)
-
-	if err := c.SendResultOK(); err != nil {
-		return err
-	}
-	return c.WriteMessage(bytes)
+	return json.NewEncoder(res).Encode(
+		SearchResponse{
+			Names: names,
+		},
+	)
 }
