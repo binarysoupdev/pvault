@@ -36,14 +36,14 @@ func (s *SearchFlowSuite) ParseFlags(args ...string) {
 
 //=====================================
 
-func (s *SearchFlowSuite) TestDisplayReturnsErrorWhenNoResults() {
+func (s *SearchFlowSuite) TestSearchNamesReturnsErrorWhenNoResults() {
 	//-- arrange
 	const SEARCH = "term"
 	s.VaultMock.SearchResults = []string{}
 
 	//-- act
 	s.ParseFlags("-s", SEARCH)
-	res := s.Flow.Display(s.VaultMock)
+	_, res := s.Flow.SearchNames(s.VaultMock)
 
 	//-- assert
 	s.Assert().ErrorContains(res, "no matches found")
@@ -53,19 +53,16 @@ func (s *SearchFlowSuite) TestDisplayReturnsErrorWhenNoResults() {
 func (s *SearchFlowSuite) TestDisplayReturnsNoErrorAndPrintResults() {
 	//-- arrange
 	const SEARCH = "Foo"
-	s.VaultMock.SearchResults = []string{"Foo1", "Foo2"}
+	SEARCH_RESULTS := []string{"Foo1", "Foo2"}
 
 	out := pipe.OpenStdout(2)
 	defer out.Close()
 
 	//-- act
 	s.ParseFlags("-s", SEARCH)
-	err := s.Flow.Display(s.VaultMock)
+	s.Flow.Display(SEARCH_RESULTS)
 
 	//-- assert
-	s.Require().NoError(err)
-	s.Assert().Equal(SEARCH, s.VaultMock.SearchTermParam)
-
 	line := out.ReadLine()
 	s.Assert().Contains(line, "[0]")
 	s.Assert().Contains(line, SEARCH)
@@ -75,36 +72,21 @@ func (s *SearchFlowSuite) TestDisplayReturnsNoErrorAndPrintResults() {
 	s.Assert().Contains(line, SEARCH)
 }
 
-func (s *SearchFlowSuite) TestSelectReturnsErrorWhenNoResults() {
-	//-- arrange
-	const SEARCH = "term"
-	s.VaultMock.SearchResults = []string{}
-
-	//-- act
-	s.ParseFlags("-s", "term")
-	_, res := s.Flow.Select(s.VaultMock)
-
-	//-- assert
-	s.Assert().ErrorContains(res, "no matches found")
-	s.Assert().Equal(SEARCH, s.VaultMock.SearchTermParam)
-}
-
 func (s *SearchFlowSuite) TestSelectReturnsNoErrorAndMatchWhenOnlyOneResult() {
 	//-- arrange
 	const SEARCH = "Foo"
-	s.VaultMock.SearchResults = []string{"Foo1"}
+	SEARCH_RESULTS := []string{"Foo1"}
 
 	out := pipe.OpenStdout(1)
 	defer out.Close()
 
 	//-- act
 	s.ParseFlags("-s", SEARCH)
-	res, err := s.Flow.Select(s.VaultMock)
+	res, err := s.Flow.Select(SEARCH_RESULTS)
 
 	//-- assert
 	s.Require().NoError(err)
-	s.Assert().Equal(SEARCH, s.VaultMock.SearchTermParam)
-	s.Assert().Equal(s.VaultMock.SearchResults[0], res)
+	s.Assert().Equal(SEARCH_RESULTS[0], res)
 
 	line := out.ReadLine()
 	s.Assert().Contains(line, "[0]")
@@ -115,7 +97,7 @@ func (s *SearchFlowSuite) TestSelectReturnsErrorWhenManyResultsAndInvalidIndex()
 	//-- arrange
 	const SEARCH = "Foo"
 	const INDEX = 2
-	s.VaultMock.SearchResults = []string{"Foo1", "Foo2"}
+	SEARCH_RESULTS := []string{"Foo1", "Foo2"}
 
 	io := pipe.OpenStdio(1, 3, false)
 	defer io.Close()
@@ -125,11 +107,10 @@ func (s *SearchFlowSuite) TestSelectReturnsErrorWhenManyResultsAndInvalidIndex()
 
 	//-- act
 	s.ParseFlags("-s", SEARCH)
-	_, res := s.Flow.Select(s.VaultMock)
+	_, res := s.Flow.Select(SEARCH_RESULTS)
 
 	//-- assert
 	s.Assert().ErrorContains(res, fmt.Sprintf("invalid index \"%d\"", INDEX))
-	s.Assert().Equal(SEARCH, s.VaultMock.SearchTermParam)
 
 	s.Assert().Contains(io.ReadLine(), "[0]")
 	s.Assert().Contains(io.ReadLine(), "[1]")
@@ -140,7 +121,7 @@ func (s *SearchFlowSuite) TestSelectReturnsMatchAndNoErrorWhenManyResultsAndVali
 	//-- arrange
 	const SEARCH = "Foo"
 	const INDEX = 1
-	s.VaultMock.SearchResults = []string{"Foo1", "Foo2"}
+	SEARCH_RESULTS := []string{"Foo1", "Foo2"}
 
 	io := pipe.OpenStdio(1, 3, false)
 	defer io.Close()
@@ -150,12 +131,11 @@ func (s *SearchFlowSuite) TestSelectReturnsMatchAndNoErrorWhenManyResultsAndVali
 
 	//-- act
 	s.ParseFlags("-s", SEARCH)
-	res, err := s.Flow.Select(s.VaultMock)
+	res, err := s.Flow.Select(SEARCH_RESULTS)
 
 	//-- assert
 	s.Require().NoError(err)
-	s.Assert().Equal(SEARCH, s.VaultMock.SearchTermParam)
-	s.Assert().Equal(s.VaultMock.SearchResults[INDEX], res)
+	s.Assert().Equal(SEARCH_RESULTS[INDEX], res)
 
 	s.Assert().Contains(io.ReadLine(), "[0]")
 	s.Assert().Contains(io.ReadLine(), "[1]")

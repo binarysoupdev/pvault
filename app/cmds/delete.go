@@ -42,7 +42,7 @@ func (cmd DeleteCommand) Run(args []string) error {
 		return err
 	}
 
-	names, err := vault_flow.SearchNames(v, *search.Term)
+	names, err := search.SearchNames(v)
 	if err != nil {
 		return err
 	}

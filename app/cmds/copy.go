@@ -63,7 +63,7 @@ func (cmd CopyCommand) Run(args []string) error {
 	}
 	defer v.Close()
 
-	names, err := vault_flow.SearchNames(v, *search.Term)
+	names, err := search.SearchNames(v)
 	if err != nil {
 		return err
 	}
