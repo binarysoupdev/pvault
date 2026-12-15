@@ -57,6 +57,7 @@ func (c Client) LoadRecord(name string, password string) (record.Record, error) 
 }
 
 func (h Host) handleLoadRecordRequest(conn io.ReadWriter) error {
+	h.vault.Log.Println("[=] received load record request")
 	req := recordRequest{}
 
 	if err := json.NewDecoder(conn).Decode(&req); err != nil {

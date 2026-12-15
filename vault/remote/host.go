@@ -5,7 +5,6 @@ import (
 	"pvault/vault"
 
 	"github.com/binarysoupdev/go-extensions/errors"
-	"github.com/binarysoupdev/got-style/style"
 )
 
 const (
@@ -40,10 +39,8 @@ func (h Host) router(conn io.ReadWriter) error {
 
 	switch route[0] {
 	case REQUEST_SEARCH:
-		style.Info.Println("[=] received search request")
 		return h.handleSearchRequest(conn)
 	case REQUEST_LOAD_RECORD:
-		style.Info.Println("[=] received load record request")
 		return h.handleLoadRecordRequest(conn)
 	default:
 		return errors.Format("invalid request %d", route[0])

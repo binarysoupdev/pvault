@@ -38,6 +38,7 @@ func (c Client) SearchNames(term string) ([]string, error) {
 }
 
 func (h Host) handleSearchRequest(conn io.ReadWriter) error {
+	h.vault.Log.Println("[=] received search request")
 	req := searchRequest{}
 
 	if err := json.NewDecoder(conn).Decode(&req); err != nil {

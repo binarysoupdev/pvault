@@ -67,10 +67,13 @@ func (cmd HostCommand) Run(args []string) error {
 		if err != nil {
 			return errors.Chain(err, "error accepting new client")
 		}
+
 		style.Create.Printf("[+] Connected to Client: %s\n", conn.RemoteAddr().String())
+		v.Log.Printf("[+] connected to client: %s\n", conn.RemoteAddr().String())
 
 		conn, err = cmd.encryptConnection(conn, password)
 		if err != nil {
+			v.Log.Printf("[x] authentication failed: %s\n", err)
 			style.Error.Printf("[x] %s\n", errors.Chain(err, "error encrypting connection"))
 			continue
 		}
