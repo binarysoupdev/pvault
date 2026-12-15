@@ -3,11 +3,12 @@ package remote_flow
 import (
 	"encoding/json"
 	"fmt"
+	"io"
 )
 
-func (v Vault) checkResponse() error {
+func checkResponse(res io.Reader) error {
 	status := []byte{0}
-	if _, err := v.Read(status); err != nil {
+	if _, err := res.Read(status); err != nil {
 		return err
 	}
 
@@ -15,19 +16,19 @@ func (v Vault) checkResponse() error {
 	case 0: // OK
 		return nil
 	case 1: // ERROR
-		return v.readErrorResponse()
+		return readErrorResponse(res)
 	default:
 		return fmt.Errorf("invalid status %d", status[0])
 	}
 }
 
-func (v Vault) readErrorResponse() error {
+func readErrorResponse(res io.Reader) error {
 	type Error struct {
 		Msg string `json:"msg"`
 	}
 
 	err := Error{}
-	if err := json.NewDecoder(v).Decode(&err); err != nil {
+	if err := json.NewDecoder(res).Decode(&err); err != nil {
 		return err
 	}
 	return fmt.Errorf("host: %s", err.Msg)

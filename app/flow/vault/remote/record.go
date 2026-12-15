@@ -36,7 +36,7 @@ func (v Vault) LoadRecord(name string, password string) (record.Record, error) {
 		return nil, err
 	}
 
-	if err := v.checkResponse(); err != nil {
+	if err := checkResponse(v); err != nil {
 		return nil, err
 	}
 

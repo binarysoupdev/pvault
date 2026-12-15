@@ -19,7 +19,7 @@ func (v Vault) SearchNames(term string) ([]string, error) {
 		return nil, err
 	}
 
-	if err := v.checkResponse(); err != nil {
+	if err := checkResponse(v); err != nil {
 		return nil, err
 	}
 

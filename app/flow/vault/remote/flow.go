@@ -2,7 +2,10 @@ package remote_flow
 
 import (
 	"flag"
-	"net"
+	"pvault/app/flow/prompt"
+
+	"github.com/binarysoupdev/go-extensions/errors"
+	"github.com/binarysoupdev/got-style/style"
 )
 
 type RemoteFlow struct {
@@ -20,14 +23,15 @@ func (f RemoteFlow) HasAddress() bool {
 }
 
 func (f RemoteFlow) ConnectToVault() (Vault, error) {
-	c, err := net.Dial("tcp", *f.remoteAddr)
+	v, err := ConnectToVault(*f.remoteAddr, f.promptPassword)
 	if err != nil {
-		return Vault{}, err
+		return Vault{}, errors.Chain(err, "error connection to remote vault")
 	}
 
-	//TODO: encrypt connection
+	style.Create.Printf("[+] Connected to Host: %s\n", v.RemoteAddr().String())
+	return v, nil
+}
 
-	return Vault{
-		Conn: c,
-	}, nil
+func (RemoteFlow) promptPassword() string {
+	return prompt.Password("Host PASSWORD: ")
 }
