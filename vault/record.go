@@ -1,11 +1,8 @@
 package vault
 
 import (
-	"encoding/json"
-	"io"
 	"pvault/vault/database"
 	"pvault/vault/record"
-	record_encoder "pvault/vault/record/encoder"
 
 	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/google/uuid"
@@ -93,39 +90,4 @@ func (v Vault) DeleteRecord(name string) (uuid.UUID, error) {
 
 	v.Log.Printf("[-] deleted vault record %s with name \"%s\"\n", id.String(), name)
 	return id, nil
-}
-
-//==========================================================
-
-const REQUEST_LOAD_RECORD = 1
-
-type RecordRequest struct {
-	EncoderVersion uint
-	Name           string
-	Password       string
-}
-
-func (v Vault) HandleLoadRecordRequest(req io.Reader, res io.Writer) error {
-	record := RecordRequest{}
-
-	if err := json.NewDecoder(req).Decode(&record); err != nil {
-		return errors.Chain(err, "invalid load record request")
-	}
-
-	e, err := record_encoder.Select(record.EncoderVersion)
-	if err != nil {
-		return err
-	}
-
-	r, err := v.LoadRecord(record.Name, record.Password)
-	if err != nil {
-		return err
-	}
-
-	if _, err := res.Write([]byte{0}); err != nil {
-		return err
-	}
-
-	//TODO: fix
-	return e.EncodeRecord(res, "", r)
 }

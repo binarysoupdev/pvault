@@ -3,14 +3,13 @@ package cmds
 import (
 	"bytes"
 	"crypto/rand"
-	std_json "encoding/json"
 	"io"
 	"net"
 	"pvault/app/config"
 	config_flow "pvault/app/flow/config"
 	"pvault/app/flow/prompt"
 	vault_flow "pvault/app/flow/vault"
-	"pvault/vault"
+	"pvault/vault/remote"
 
 	"github.com/binarysoupdev/cryptool/crypt"
 	"github.com/binarysoupdev/go-commando/command"
@@ -64,63 +63,22 @@ func (cmd HostCommand) Run(args []string) error {
 	style.BoldInfo.Printf("Listening at: %s\n", ln.Addr())
 
 	for {
-		c, err := ln.Accept()
+		conn, err := ln.Accept()
 		if err != nil {
 			return errors.Chain(err, "error accepting new client")
 		}
-		style.Create.Printf("[+] Connected to Client: %s\n", c.RemoteAddr().String())
+		style.Create.Printf("[+] Connected to Client: %s\n", conn.RemoteAddr().String())
 
-		if err := cmd.handle(c, v, password); err != nil {
+		conn, err = cmd.encryptConnection(conn, password)
+		if err != nil {
+			style.Error.Printf("[x] %s\n", errors.Chain(err, "error encrypting connection"))
+			continue
+		}
+
+		if err := remote.NewHost(v).Handle(conn); err != nil {
 			style.Error.Printf("[x] %s\n", err)
-			cmd.sendErrorResponse(c, err)
 		}
 	}
-}
-
-func (cmd HostCommand) handle(c net.Conn, v vault.Vault, password string) error {
-	var err error
-
-	c, err = cmd.encryptConnection(c, password)
-	if err != nil {
-		return err
-	}
-
-	for {
-		route := []byte{0}
-		if _, err := c.Read(route); err != nil {
-			return errors.New("connection terminated")
-		}
-
-		if err := cmd.router(v, route[0], c, c); err != nil {
-			return err
-		}
-	}
-}
-
-func (cmd HostCommand) router(v vault.Vault, route byte, req io.Reader, res io.Writer) error {
-	switch route {
-	case vault.REQUEST_SEARCH:
-		style.Info.Println("[=] received search request")
-		return v.HandleSearchRequest(req, res)
-	case vault.REQUEST_LOAD_RECORD:
-		style.Info.Println("[=] received load record request")
-		return v.HandleLoadRecordRequest(req, res)
-	default:
-		return errors.Format("invalid request %d", route)
-	}
-}
-
-func (cmd HostCommand) sendErrorResponse(res io.Writer, err error) error {
-	type Error struct {
-		Msg string `json:"msg"`
-	}
-
-	if _, err := res.Write([]byte{1}); err != nil {
-		return err
-	}
-	return std_json.NewEncoder(res).Encode(
-		Error{Msg: err.Error()},
-	)
 }
 
 func (cmd HostCommand) encryptConnection(c net.Conn, password string) (net.Conn, error) {
@@ -139,10 +97,11 @@ func (cmd HostCommand) encryptConnection(c net.Conn, password string) (net.Conn,
 	}
 
 	if err := cmd.validateChallenge(c, crypt, challenge); err != nil {
-		return nil, errors.Chain(err, "error encrypting connection")
+		c.Write([]byte{1}) // FAIL
+		return nil, err
 	}
 
-	if _, err := c.Write([]byte{0}); err != nil {
+	if _, err := c.Write([]byte{0}); err != nil { // SUCCESS
 		return nil, err
 	}
 	return crypt.NewConn(c), nil
@@ -152,7 +111,7 @@ func (cmd HostCommand) validateChallenge(c net.Conn, crypt crypt.Crypt, challeng
 	const ENCRYPTED_CHALLENGE_SIZE = 284
 
 	ciphertext := make([]byte, ENCRYPTED_CHALLENGE_SIZE)
-	if _, err := c.Read(ciphertext); err != nil {
+	if _, err := io.ReadFull(c, ciphertext); err != nil {
 		return err
 	}
 
