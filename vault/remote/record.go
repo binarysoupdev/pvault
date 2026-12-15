@@ -61,17 +61,17 @@ func (h Host) handleLoadRecordRequest(conn io.ReadWriter) error {
 	req := recordRequest{}
 
 	if err := json.NewDecoder(conn).Decode(&req); err != nil {
-		return errors.Chain(err, "invalid load record request")
+		return sendErrorResponse(conn, errors.Chain(err, "invalid load record request"))
 	}
 
 	e, err := record_encoder.Select(req.EncoderVersion)
 	if err != nil {
-		return err
+		return sendErrorResponse(conn, err)
 	}
 
 	r, err := h.vault.LoadRecord(req.Name, req.Password)
 	if err != nil {
-		return err
+		return sendErrorResponse(conn, err)
 	}
 
 	if _, err := conn.Write([]byte{STATUS_OK}); err != nil {

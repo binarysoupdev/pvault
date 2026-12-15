@@ -42,7 +42,7 @@ func (h Host) handleSearchRequest(conn io.ReadWriter) error {
 	req := searchRequest{}
 
 	if err := json.NewDecoder(conn).Decode(&req); err != nil {
-		return errors.Chain(err, "invalid search request")
+		return sendErrorResponse(conn, errors.Chain(err, "invalid search request"))
 	}
 
 	names, _ := h.vault.SearchNames(req.Term)

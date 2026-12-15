@@ -3,7 +3,9 @@ package cmds
 import (
 	"bytes"
 	"crypto/rand"
+	"fmt"
 	"io"
+	"log"
 	"net"
 	"pvault/app/config"
 	config_flow "pvault/app/flow/config"
@@ -68,20 +70,28 @@ func (cmd HostCommand) Run(args []string) error {
 			return errors.Chain(err, "error accepting new client")
 		}
 
-		style.Create.Printf("[+] Connected to Client: %s\n", conn.RemoteAddr().String())
+		log.Println(style.Create.Sprintf("[+] Accepted Client: %s", conn.RemoteAddr().String()))
 		v.Log.Printf("[+] connected to client: %s\n", conn.RemoteAddr().String())
 
 		conn, err = cmd.encryptConnection(conn, password)
 		if err != nil {
 			v.Log.Printf("[x] authentication failed: %s\n", err)
-			style.Error.Printf("[x] %s\n", errors.Chain(err, "error encrypting connection"))
+			cmd.logError(fmt.Errorf("error encrypting connection: %s", err))
 			continue
 		}
 
 		if err := remote.NewHost(v).Handle(conn); err != nil {
-			style.Error.Printf("[x] %s\n", err)
+			cmd.logError(err)
+			continue
 		}
+
+		log.Println(style.Delete.Sprint("[=] Connection Ended"))
+		v.Log.Printf("[x] lost client: %s\n", conn.RemoteAddr().String())
 	}
+}
+
+func (cmd HostCommand) logError(err error) {
+	log.Println(style.Error.Sprintf("[x] %s", err))
 }
 
 func (cmd HostCommand) encryptConnection(c net.Conn, password string) (net.Conn, error) {
