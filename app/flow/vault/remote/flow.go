@@ -29,7 +29,7 @@ func (f RemoteFlow) HasAddress() bool {
 func (f RemoteFlow) ConnectToVault() (remote.Client, error) {
 	c, err := net.Dial("tcp", *f.addr)
 	if err != nil {
-		return remote.Client{}, errors.ChainFormat(err, "error dialing vault at address %s", *f.addr)
+		return remote.Client{}, err
 	}
 
 	c, err = encryptConnection(c)
