@@ -35,21 +35,25 @@ func (cmd *SearchCommand) Initialize() error {
 }
 
 func (cmd SearchCommand) Run(args []string) error {
-	search := search_flow.NewSearchFlow(cmd.Flags)
 	remote := remote_flow.NewRemoteFlow(cmd.Flags)
+	search := search_flow.NewSearchFlow(cmd.Flags)
 	cmd.ParseFlags(args)
 
-	v, err := vault_flow.OpenLocalOrRemote(cmd.Config.VaultPath, remote)
-	if err != nil {
-		return err
-	}
-	defer v.Close()
-
-	names, err := search.SearchNames(v)
+	names, err := cmd.searchNames(remote, search)
 	if err != nil {
 		return err
 	}
 
 	search.Display(names)
 	return nil
+}
+
+func (cmd SearchCommand) searchNames(remote remote_flow.RemoteFlow, search search_flow.SearchFlow) ([]string, error) {
+	v, err := vault_flow.OpenLocalOrRemote(cmd.Config.VaultPath, remote)
+	if err != nil {
+		return nil, err
+	}
+	defer v.Close()
+
+	return search.SearchNames(v)
 }

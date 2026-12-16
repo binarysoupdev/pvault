@@ -5,11 +5,13 @@ import (
 )
 
 type Client struct {
-	io.ReadWriteCloser
+	io.ReadWriter
+	io.Closer
 }
 
-func NewClient(conn io.ReadWriteCloser) Client {
+func NewClient(conn io.ReadWriter, closer io.Closer) Client {
 	return Client{
-		ReadWriteCloser: conn,
+		ReadWriter: conn,
+		Closer:     closer,
 	}
 }

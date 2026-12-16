@@ -1,10 +1,7 @@
 package cmds
 
 import (
-	"bytes"
-	"crypto/rand"
 	"fmt"
-	"io"
 	"log"
 	"net"
 	"pvault/app/config"
@@ -73,14 +70,14 @@ func (cmd HostCommand) Run(args []string) error {
 		log.Println(style.Create.Sprintf("[+] Accepted Client: %s", conn.RemoteAddr().String()))
 		v.Log.Printf("[+] connected to client: %s\n", conn.RemoteAddr().String())
 
-		conn, err = cmd.encryptConnection(conn, password)
+		cryptConn, err := crypt.EncryptHostConn(conn, func() string { return password })
 		if err != nil {
 			v.Log.Printf("[x] authentication failed: %s\n", err)
 			cmd.logError(fmt.Errorf("error encrypting connection: %s", err))
 			continue
 		}
 
-		if err := remote.NewHost(v).Handle(conn); err != nil {
+		if err := remote.NewHost(v).Handle(cryptConn); err != nil {
 			cmd.logError(err)
 			continue
 		}
@@ -92,49 +89,4 @@ func (cmd HostCommand) Run(args []string) error {
 
 func (cmd HostCommand) logError(err error) {
 	log.Println(style.Error.Sprintf("[x] %s", err))
-}
-
-func (cmd HostCommand) encryptConnection(c net.Conn, password string) (net.Conn, error) {
-	const CHALLENGE_SIZE = 256
-	crypt, salt := crypt.NewFromPassword(password)
-
-	if _, err := c.Write(salt); err != nil {
-		return nil, err
-	}
-
-	challenge := make([]byte, CHALLENGE_SIZE)
-	rand.Read(challenge)
-
-	if _, err := c.Write(challenge); err != nil {
-		return nil, err
-	}
-
-	if err := cmd.validateChallenge(c, crypt, challenge); err != nil {
-		c.Write([]byte{1}) // FAIL
-		return nil, err
-	}
-
-	if _, err := c.Write([]byte{0}); err != nil { // SUCCESS
-		return nil, err
-	}
-	return crypt.NewConn(c), nil
-}
-
-func (cmd HostCommand) validateChallenge(c net.Conn, crypt crypt.Crypt, challenge []byte) error {
-	const ENCRYPTED_CHALLENGE_SIZE = 284
-
-	ciphertext := make([]byte, ENCRYPTED_CHALLENGE_SIZE)
-	if _, err := io.ReadFull(c, ciphertext); err != nil {
-		return err
-	}
-
-	plaintext, err := crypt.Decrypt(ciphertext)
-	if err != nil {
-		return err
-	}
-
-	if !bytes.Equal(plaintext, challenge) {
-		return errors.New("challenge does not match")
-	}
-	return nil
 }
