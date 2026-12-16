@@ -4,10 +4,10 @@ import (
 	"pvault/app/config"
 	config_flow "pvault/app/flow/config"
 	output_flow "pvault/app/flow/output"
+	password_flow "pvault/app/flow/password"
 	vault_flow "pvault/app/flow/vault"
 	record_v2 "pvault/vault/record/record/v2"
 
-	"github.com/binarysoupdev/cryptool/rand"
 	"github.com/binarysoupdev/go-commando/command"
 	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/binarysoupdev/go-extensions/json"
@@ -61,10 +61,7 @@ func (cmd CreateCommand) Run(args []string) error {
 	r := record_v2.NewEmptyRecord(*name)
 
 	if *pass > 0 {
-		password := make([]byte, *pass)
-		rand.ASCII(password)
-
-		r.Password = string(password)
+		r.Password = password_flow.NewRandom(*pass)
 	}
 
 	err = v.ValidateRecord(r)

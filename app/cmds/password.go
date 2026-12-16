@@ -2,9 +2,8 @@ package cmds
 
 import (
 	"fmt"
+	password_flow "pvault/app/flow/password"
 	"pvault/tools/clipboard"
-
-	"github.com/binarysoupdev/cryptool/rand"
 
 	"github.com/binarysoupdev/go-commando/command"
 	"github.com/binarysoupdev/go-extensions/errors"
@@ -43,11 +42,10 @@ func (cmd PasswordCommand) Run(args []string) error {
 		return errors.Format("\"len\" cannot be greater than %d", MAX_PASS_LENGTH)
 	}
 
-	password := make([]byte, *len)
-	rand.ASCII(password)
+	password := password_flow.NewRandom(*len)
 
 	if *copy {
-		return cmd.copyToClipboard(string(password))
+		return cmd.copyToClipboard(password)
 	}
 
 	fmt.Printf("%s\n", password)
