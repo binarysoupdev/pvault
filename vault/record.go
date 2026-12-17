@@ -1,7 +1,8 @@
 package vault
 
 import (
-	"pvault/vault/database"
+	"os"
+	"path/filepath"
 	"pvault/vault/record"
 
 	"github.com/binarysoupdev/go-extensions/errors"
@@ -9,7 +10,7 @@ import (
 )
 
 func (v Vault) RecordPath(id uuid.UUID) string {
-	return v.DatabaseEncoder.RecordPath(v.Path, id)
+	return filepath.Join(v.Path, id.String())
 }
 
 func (v Vault) ValidateRecord(r record.Record) error {
@@ -26,16 +27,20 @@ func (v Vault) ValidateRecord(r record.Record) error {
 	return nil
 }
 
-func (v Vault) SaveRecord(r record.Record, password string) error {
-	err := v.ValidateRecord(r)
-	if err != nil {
-		return errors.Chain(err, "error validating record")
+func (v Vault) SaveRecord(r record.Record, password func() string) error {
+	if err := v.ValidateRecord(r); err != nil {
+		return err
 	}
 
-	err = database.SaveRecord(v.DatabaseEncoder, v.Path, r, password)
+	file, err := os.Create(v.RecordPath(r.GetID()))
 	if err != nil {
-		v.Log.Printf("[x] save record failed for name \"%s\"\n  %s\n", r.GetName(), err)
-		return errors.Chain(err, "error saving record")
+		return err
+	}
+	defer file.Close()
+
+	if err := record.NewEncoder(file).Encode(r, password); err != nil {
+		v.Log.Printf("[x] save record failed for name \"%s\": %s\n", r.GetName(), err)
+		return err
 	}
 
 	existingName, ok := v.Map.FindName(r.GetID())
@@ -53,15 +58,21 @@ func (v Vault) SaveRecord(r record.Record, password string) error {
 	return nil
 }
 
-func (v Vault) LoadRecord(name string, password string) (record.Record, error) {
+func (v Vault) LoadRecord(name string, password func() string) (record.Record, error) {
 	id, ok := v.Map[name]
 	if !ok {
 		return nil, errors.Format("name \"%s\" not found", name)
 	}
 
-	r, err := database.LoadRecord(v.DatabaseEncoder, v.Path, id, password)
+	file, err := os.Open(v.RecordPath(id))
 	if err != nil {
-		v.Log.Printf("[x] load record failed for name \"%s\"\n  %s\n", name, err)
+		return nil, err
+	}
+	defer file.Close()
+
+	r, err := record.NewDecoder(file).Decode(password)
+	if err != nil {
+		v.Log.Printf("[x] save record failed for name \"%s\": %s\n", r.GetName(), err)
 		return nil, err
 	}
 
@@ -75,16 +86,14 @@ func (v Vault) DeleteRecord(name string) (uuid.UUID, error) {
 		return uuid.Nil, errors.Format("name \"%s\" not found", name)
 	}
 
-	err := database.DeleteRecord(v.DatabaseEncoder, v.Path, id)
-	if err != nil {
-		v.Log.Printf("[x] delete record failed for name \"%s\"\n  %s\n", name, err)
-		return id, errors.Chain(err, "error deleting record")
+	if err := os.Remove(v.RecordPath(id)); err != nil {
+		v.Log.Printf("[x] delete record failed for name \"%s\": %s\n", name, err)
+		return uuid.Nil, err
 	}
 
 	delete(v.Map, name)
 
-	err = v.SaveIndex()
-	if err != nil {
+	if err := v.SaveIndex(); err != nil {
 		return id, err
 	}
 

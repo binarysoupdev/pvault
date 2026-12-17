@@ -26,7 +26,7 @@ func SaveRecord(db Encoder, path string, r record.Record, password string) error
 func LoadRecord(db Encoder, path string, id uuid.UUID, password string) (record.Record, error) {
 	file, err := os.Open(db.RecordPath(path, id))
 	if err != nil {
-		return nil, errors.Chain(err, "error opening record file")
+		return nil, err
 	}
 	defer file.Close()
 

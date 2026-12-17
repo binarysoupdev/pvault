@@ -1,16 +1,15 @@
-package encoder
+package record
 
 import (
 	"encoding/json"
 	"io"
-	"pvault/vault/record"
 
 	"github.com/binarysoupdev/cryptool/crypt"
 )
 
 const RECORD_V1_ID = 2
 
-func (e Encoder) EncodeRecordV1(r record.Record, password func() string) error {
+func (e Encoder) EncodeRecordV1(r Record, password func() string) error {
 	crypt, salt := crypt.NewFromPassword(password())
 
 	plaintext, err := json.Marshal(r)
@@ -22,7 +21,7 @@ func (e Encoder) EncodeRecordV1(r record.Record, password func() string) error {
 	return err
 }
 
-func (d Decoder) DecodeRecordV1(password func() string) (record.Record, error) {
+func (d Decoder) DecodeRecordV1(password func() string) (Record, error) {
 	salt := make([]byte, crypt.SALT_SIZE)
 	if _, err := io.ReadFull(d.reader, salt); err != nil {
 		return nil, err
@@ -42,7 +41,7 @@ func (d Decoder) DecodeRecordV1(password func() string) (record.Record, error) {
 	return d.decodePasswordRecord(plaintext)
 }
 
-func (d Decoder) decodePasswordRecord(bytes []byte) (record.Password, error) {
-	var r record.Password
+func (d Decoder) decodePasswordRecord(bytes []byte) (Password, error) {
+	var r Password
 	return r, json.Unmarshal(bytes, &r)
 }
