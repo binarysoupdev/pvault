@@ -1,12 +1,10 @@
-package record
+package types
 
 import (
 	"github.com/google/uuid"
 )
 
-const PASSWORD_ID = 2
-
-type Password struct {
+type PasswordRecord struct {
 	ID       uuid.UUID      `json:"id"`
 	Name     string         `json:"name"`
 	Username string         `json:"username"`
@@ -14,8 +12,8 @@ type Password struct {
 	Other    map[string]any `json:"other"`
 }
 
-func NewEmptyRecord(name string) Record {
-	return Password{
+func NewEmptyRecord(name string) PasswordRecord {
+	return PasswordRecord{
 		ID:       uuid.New(),
 		Name:     name,
 		Username: "",
@@ -24,18 +22,10 @@ func NewEmptyRecord(name string) Record {
 	}
 }
 
-func (r Password) GetType() int {
-	return PASSWORD_ID
-}
-
-func (r Password) GetID() uuid.UUID {
+func (r PasswordRecord) GetID() uuid.UUID {
 	return r.ID
 }
 
-func (r Password) GetName() string {
+func (r PasswordRecord) GetName() string {
 	return r.Name
-}
-
-func (r Password) Upgrade() Record {
-	return r
 }

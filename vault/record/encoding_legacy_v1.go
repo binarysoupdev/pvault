@@ -4,14 +4,15 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"io"
+	"pvault/vault/record/types"
 
 	"github.com/binarysoupdev/cryptool/crypt"
 	"github.com/google/uuid"
 )
 
-const LEGACY_V1_ID = 1
+const ENCODING_LEGACY_V1 = 1
 
-func (e Encoder) EncodeLegacyV1(r Legacy, password func() string) error {
+func (e Encoder) EncodeLegacyV1(r types.LegacyRecord, password func() string) error {
 	header := make([]byte, 0, 2+16+len(r.Name)+crypt.SALT_SIZE)
 	binary.BigEndian.PutUint16(header, uint16(len(r.Name)))
 
@@ -30,8 +31,8 @@ func (e Encoder) EncodeLegacyV1(r Legacy, password func() string) error {
 	return err
 }
 
-func (d Decoder) DecodeLegacyV1(password func() string) (Legacy, error) {
-	var r Legacy
+func (d Decoder) DecodeLegacyV1(password func() string) (types.LegacyRecord, error) {
+	var r types.LegacyRecord
 
 	length := make([]byte, 2)
 	if _, err := io.ReadFull(d.reader, length); err != nil {

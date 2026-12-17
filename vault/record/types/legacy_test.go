@@ -1,7 +1,7 @@
-package record_test
+package types_test
 
 import (
-	"pvault/vault/record"
+	"pvault/vault/record/types"
 	"testing"
 
 	"github.com/google/uuid"
@@ -10,7 +10,7 @@ import (
 
 func TestUpgradeReturnsUpgradedRecord(t *testing.T) {
 	//-- arrange
-	r := record.Legacy{
+	r := types.LegacyRecord{
 		Password:      "password",
 		Username:      "username",
 		URL:           "url",

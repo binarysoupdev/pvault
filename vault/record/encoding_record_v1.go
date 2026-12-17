@@ -3,11 +3,12 @@ package record
 import (
 	"encoding/json"
 	"io"
+	"pvault/vault/record/types"
 
 	"github.com/binarysoupdev/cryptool/crypt"
 )
 
-const RECORD_V1_ID = 2
+const ENCODING_RECORD_V1 = 2
 
 func (e Encoder) EncodeRecordV1(r Record, password func() string) error {
 	crypt, salt := crypt.NewFromPassword(password())
@@ -41,7 +42,7 @@ func (d Decoder) DecodeRecordV1(password func() string) (Record, error) {
 	return d.decodePasswordRecord(plaintext)
 }
 
-func (d Decoder) decodePasswordRecord(bytes []byte) (Password, error) {
-	var r Password
+func (d Decoder) decodePasswordRecord(bytes []byte) (types.PasswordRecord, error) {
+	var r types.PasswordRecord
 	return r, json.Unmarshal(bytes, &r)
 }

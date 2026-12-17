@@ -3,6 +3,7 @@ package record
 import (
 	"encoding/binary"
 	"io"
+	"pvault/vault/record/types"
 )
 
 type encoderFunc func(r Record, password func() string) error
@@ -30,11 +31,11 @@ func (e Encoder) Encode(r Record, password func() string) error {
 
 func (e Encoder) selectEncoder(r Record) (uint16, encoderFunc) {
 	switch v := r.(type) {
-	case Legacy:
-		return LEGACY_V1_ID, func(_ Record, password func() string) error {
+	case types.LegacyRecord:
+		return ENCODING_LEGACY_V1, func(_ Record, password func() string) error {
 			return e.EncodeLegacyV1(v, password)
 		}
 	default:
-		return RECORD_V1_ID, e.EncodeRecordV1
+		return ENCODING_RECORD_V1, e.EncodeRecordV1
 	}
 }

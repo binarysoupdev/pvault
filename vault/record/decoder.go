@@ -23,9 +23,9 @@ func (d Decoder) Decode(password func() string) (Record, error) {
 	id := binary.BigEndian.Uint16(header)
 
 	switch id {
-	case LEGACY_V1_ID:
+	case ENCODING_LEGACY_V1:
 		return d.DecodeLegacyV1(password)
-	case RECORD_V1_ID:
+	case ENCODING_RECORD_V1:
 		return d.DecodeRecordV1(password)
 	default:
 		return nil, errors.Format("unknown encoding id %d", id)

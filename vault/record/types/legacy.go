@@ -1,12 +1,10 @@
-package record
+package types
 
 import (
 	"github.com/google/uuid"
 )
 
-const LEGACY_ID = 1
-
-type Legacy struct {
+type LegacyRecord struct {
 	ID   uuid.UUID
 	Name string
 
@@ -16,19 +14,15 @@ type Legacy struct {
 	RecoveryCodes []string `json:"recovery_codes"`
 }
 
-func (r Legacy) GetVersion() int {
-	return LEGACY_ID
-}
-
-func (r Legacy) GetID() uuid.UUID {
+func (r LegacyRecord) GetID() uuid.UUID {
 	return r.ID
 }
 
-func (r Legacy) GetName() string {
+func (r LegacyRecord) GetName() string {
 	return r.Name
 }
 
-func (r Legacy) Upgrade() Password {
+func (r LegacyRecord) Upgrade() PasswordRecord {
 	other := map[string]any{}
 
 	if r.URL != "" {
@@ -38,7 +32,7 @@ func (r Legacy) Upgrade() Password {
 		other["recovery_codes"] = r.RecoveryCodes
 	}
 
-	return Password{
+	return PasswordRecord{
 		ID:       r.ID,
 		Name:     r.Name,
 		Username: r.Username,
