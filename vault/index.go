@@ -1,29 +1,32 @@
 package vault
 
 import (
-	"pvault/vault/database"
-
-	"github.com/binarysoupdev/go-extensions/errors"
+	"os"
+	"path/filepath"
+	"pvault/vault/index"
 )
 
 func (v Vault) IndexPath() string {
-	return v.DatabaseEncoder.IndexPath(v.Path)
+	return filepath.Join(v.Path, "VAULT")
 }
 
 func (v Vault) SaveIndex() error {
-	err := database.SaveIndex(v.DatabaseEncoder, v.Path, v.Map)
+	file, err := os.Create(v.IndexPath())
 	if err != nil {
-		return errors.Chain(err, "error saving index map")
+		return err
 	}
-	return nil
+	defer file.Close()
+
+	return index.NewEncoder(file).Encode(v.Map)
 }
 
 func (v *Vault) LoadIndex() error {
-	var err error
-
-	v.Map, err = database.LoadIndex(v.DatabaseEncoder, v.Path)
+	file, err := os.Open(v.IndexPath())
 	if err != nil {
-		return errors.Chain(err, "error loading index map")
+		return err
 	}
-	return nil
+	defer file.Close()
+
+	v.Map, err = index.NewDecoder(file).Decode()
+	return err
 }
