@@ -1,17 +1,13 @@
 package record
 
 import (
-	v2 "pvault/vault/record/record/v2"
-
 	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/google/uuid"
 )
 
 type Record interface {
-	GetVersion() int
 	GetID() uuid.UUID
 	GetName() string
-	Upgrade() v2.Record
 }
 
 func Validate(r Record) error {

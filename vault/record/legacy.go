@@ -1,14 +1,12 @@
-package v1
+package record
 
 import (
-	v2 "pvault/vault/record/record/v2"
-
 	"github.com/google/uuid"
 )
 
-const VERSION = 1
+const LEGACY_ID = 1
 
-type Record struct {
+type Legacy struct {
 	ID   uuid.UUID
 	Name string
 
@@ -18,19 +16,19 @@ type Record struct {
 	RecoveryCodes []string `json:"recovery_codes"`
 }
 
-func (r Record) GetVersion() int {
-	return VERSION
+func (r Legacy) GetVersion() int {
+	return LEGACY_ID
 }
 
-func (r Record) GetID() uuid.UUID {
+func (r Legacy) GetID() uuid.UUID {
 	return r.ID
 }
 
-func (r Record) GetName() string {
+func (r Legacy) GetName() string {
 	return r.Name
 }
 
-func (r Record) Upgrade() v2.Record {
+func (r Legacy) Upgrade() Password {
 	other := map[string]any{}
 
 	if r.URL != "" {
@@ -40,7 +38,7 @@ func (r Record) Upgrade() v2.Record {
 		other["recovery_codes"] = r.RecoveryCodes
 	}
 
-	return v2.Record{
+	return Password{
 		ID:       r.ID,
 		Name:     r.Name,
 		Username: r.Username,
