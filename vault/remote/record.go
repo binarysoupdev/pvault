@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"io"
 	"pvault/vault/record"
-	record_encoding "pvault/vault/record/encoding"
 
 	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/google/uuid"
@@ -19,7 +18,7 @@ func (Client) ValidateRecord(r record.Record) error {
 	return errors.New("not implemented")
 }
 
-func (Client) SaveRecord(r record.Record, password string) error {
+func (Client) SaveRecord(r record.Record, password record.PasswordFunc) error {
 	return errors.New("not implemented")
 }
 
@@ -27,10 +26,10 @@ func (Client) DeleteRecord(name string) (uuid.UUID, error) {
 	return uuid.Nil, errors.New("not implemented")
 }
 
-func (c Client) LoadRecord(name string, password string) (record.Record, error) {
+func (c Client) LoadRecord(name string, password record.PasswordFunc) (record.Record, error) {
 	req := recordRequest{
 		Name:     name,
-		Password: password,
+		Password: password(), // TODO: request password later?
 	}
 
 	if _, err := c.Write([]byte{REQUEST_LOAD_RECORD}); err != nil {
@@ -44,13 +43,8 @@ func (c Client) LoadRecord(name string, password string) (record.Record, error) 
 		return nil, err
 	}
 
-	//TODO: fix
-	r, err := record_encoding.NewDecoder(c).Decode()
-	if err != nil {
-		return nil, errors.Chain(err, "error decoding record from host")
-	}
-
-	return r, nil
+	//TODO: create new decoder that can read from stream
+	return nil, sendErrorResponse(c, errors.New("not implemented"))
 }
 
 func (h Host) handleLoadRecordRequest(conn io.ReadWriter) error {
@@ -61,7 +55,8 @@ func (h Host) handleLoadRecordRequest(conn io.ReadWriter) error {
 		return sendErrorResponse(conn, errors.Chain(err, "invalid load record request"))
 	}
 
-	r, err := h.vault.LoadRecord(req.Name, req.Password)
+	// TODO: get password from request
+	_, err := h.vault.LoadRecord(req.Name, func() string { return req.Password })
 	if err != nil {
 		return sendErrorResponse(conn, err)
 	}
@@ -70,6 +65,6 @@ func (h Host) handleLoadRecordRequest(conn io.ReadWriter) error {
 		return err
 	}
 
-	//TODO: fix
-	return e.EncodeRecord(conn, "", r)
+	//TODO: create new encoder that can write to stream
+	return sendErrorResponse(conn, errors.New("not implemented"))
 }

@@ -7,7 +7,7 @@ import (
 	"pvault/app/config"
 	config_flow "pvault/app/flow/config"
 	"pvault/app/flow/prompt"
-	vault_flow "pvault/app/flow/vault"
+	"pvault/vault"
 	"pvault/vault/remote"
 
 	"github.com/binarysoupdev/cryptool/crypt"
@@ -44,7 +44,7 @@ func (cmd HostCommand) Run(args []string) error {
 	port := cmd.Flags.String("port", "8080", "the port to run on")
 	cmd.Flags.Parse(args)
 
-	v, err := vault_flow.OpenCurrentVault(cmd.Config.VaultPath)
+	v, err := vault.Open(cmd.Config.VaultPath)
 	if err != nil {
 		return err
 	}

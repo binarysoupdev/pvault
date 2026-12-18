@@ -10,7 +10,7 @@ import (
 
 const ENCODING_RECORD_V1 = 2
 
-func (e Encoder) EncodeRecordV1(r Record, password func() string) error {
+func (e Encoder) EncodeRecordV1(r Record, password PasswordFunc) error {
 	crypt, salt := crypt.NewFromPassword(password())
 
 	plaintext, err := json.Marshal(r)
@@ -22,7 +22,7 @@ func (e Encoder) EncodeRecordV1(r Record, password func() string) error {
 	return err
 }
 
-func (d Decoder) DecodeRecordV1(password func() string) (Record, error) {
+func (d Decoder) DecodeRecordV1(password PasswordFunc) (Record, error) {
 	salt := make([]byte, crypt.SALT_SIZE)
 	if _, err := io.ReadFull(d.reader, salt); err != nil {
 		return nil, err

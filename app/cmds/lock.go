@@ -5,7 +5,7 @@ import (
 	"pvault/app/config"
 	config_flow "pvault/app/flow/config"
 	vault_flow "pvault/app/flow/vault"
-	record_v2 "pvault/vault/record/record/v2"
+	"pvault/vault"
 
 	"github.com/binarysoupdev/go-commando/command"
 	"github.com/binarysoupdev/go-extensions/errors"
@@ -40,13 +40,13 @@ func (cmd LockCommand) Run(args []string) error {
 	path := cmd.Flags.String("path", "", "path to the record JSON")
 	cmd.ParseFlags(args)
 
-	v, err := vault_flow.OpenCurrentVault(cmd.Config.VaultPath)
-	if err != nil {
-		return err
-	}
-
 	if *path == "" {
 		return errors.New("\"path\" cannot be empty")
+	}
+
+	v, err := vault.Open(cmd.Config.VaultPath)
+	if err != nil {
+		return err
 	}
 
 	r, err := json.UnmarshalFile[record_v2.Record](*path)
@@ -67,3 +67,5 @@ func (cmd LockCommand) Run(args []string) error {
 	style.Delete.Printf("[-] %s\n", *path)
 	return nil
 }
+
+func (cmd LockCommand) 

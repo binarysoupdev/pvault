@@ -12,7 +12,7 @@ type PasswordRecord struct {
 	Other    map[string]any `json:"other"`
 }
 
-func NewEmptyRecord(name string) PasswordRecord {
+func NewPasswordRecord(name string) PasswordRecord {
 	return PasswordRecord{
 		ID:       uuid.New(),
 		Name:     name,

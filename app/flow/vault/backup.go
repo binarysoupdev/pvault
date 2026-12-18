@@ -1,7 +1,6 @@
 package vault_flow
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
 	"pvault/app/config"
@@ -18,7 +17,7 @@ func BackupVault(v vault.Vault, cfg config.Config) error {
 		return errors.Chain(err, "error validating \"config.backup_path\"")
 	}
 
-	path := filepath.Join(cfg.BackupPath, fmt.Sprintf("%s (@v%d)", time.Now().Format(time.DateTime), v.GetVersion()))
+	path := filepath.Join(cfg.BackupPath, time.Now().Format(time.DateTime))
 
 	err = os.MkdirAll(path, 0755)
 	if err != nil {

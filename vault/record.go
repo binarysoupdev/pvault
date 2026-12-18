@@ -27,7 +27,7 @@ func (v Vault) ValidateRecord(r record.Record) error {
 	return nil
 }
 
-func (v Vault) SaveRecord(r record.Record, password func() string) error {
+func (v Vault) SaveRecord(r record.Record, password record.PasswordFunc) error {
 	if err := v.ValidateRecord(r); err != nil {
 		return err
 	}
@@ -58,7 +58,7 @@ func (v Vault) SaveRecord(r record.Record, password func() string) error {
 	return nil
 }
 
-func (v Vault) LoadRecord(name string, password func() string) (record.Record, error) {
+func (v Vault) LoadRecord(name string, password record.PasswordFunc) (record.Record, error) {
 	id, ok := v.Map[name]
 	if !ok {
 		return nil, errors.Format("name \"%s\" not found", name)

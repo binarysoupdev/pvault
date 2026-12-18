@@ -18,11 +18,6 @@ func (v Vault) Backup(path string) error {
 		return errors.Format("\"%s\" is not a directory", path)
 	}
 
-	err = v.backupFile(path, v.MetadataPath())
-	if err != nil {
-		return errors.Chain(err, "error backing metadata file")
-	}
-
 	err = v.backupFile(path, v.IndexPath())
 	if err != nil {
 		return errors.Chain(err, "error backing index file")

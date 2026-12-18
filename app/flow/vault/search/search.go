@@ -23,24 +23,26 @@ func NewSearchFlow(flags *flag.FlagSet) SearchFlow {
 	}
 }
 
-func (f SearchFlow) SearchNames(v vault_flow.Vault) ([]string, error) {
+func (f SearchFlow) Display(v vault_flow.Vault) error {
 	names, err := v.SearchNames(*f.term)
 	if err != nil {
-		return nil, errors.Chain(err, "error searching names")
+		return err
+	}
+
+	f.displayMatches(names)
+	return nil
+}
+
+func (f SearchFlow) Select(v vault_flow.Vault) (string, error) {
+	names, err := v.SearchNames(*f.term)
+	if err != nil {
+		return "", err
 	}
 
 	if len(names) == 0 {
-		return nil, errors.New("no matches found")
+		return "", errors.New("no matches found")
 	}
 
-	return names, nil
-}
-
-func (f SearchFlow) Display(names []string) {
-	f.displayMatches(names)
-}
-
-func (f SearchFlow) Select(names []string) (string, error) {
 	if len(names) == 1 {
 		f.displayMatch(names[0], 0)
 		return names[0], nil

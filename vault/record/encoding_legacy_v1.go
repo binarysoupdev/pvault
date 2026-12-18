@@ -12,7 +12,7 @@ import (
 
 const ENCODING_LEGACY_V1 = 1
 
-func (e Encoder) EncodeLegacyV1(r types.LegacyRecord, password func() string) error {
+func (e Encoder) EncodeLegacyV1(r types.LegacyRecord, password PasswordFunc) error {
 	header := make([]byte, 0, 2+16+len(r.Name)+crypt.SALT_SIZE)
 	binary.BigEndian.PutUint16(header, uint16(len(r.Name)))
 
@@ -31,7 +31,7 @@ func (e Encoder) EncodeLegacyV1(r types.LegacyRecord, password func() string) er
 	return err
 }
 
-func (d Decoder) DecodeLegacyV1(password func() string) (types.LegacyRecord, error) {
+func (d Decoder) DecodeLegacyV1(password PasswordFunc) (types.LegacyRecord, error) {
 	var r types.LegacyRecord
 
 	length := make([]byte, 2)

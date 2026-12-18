@@ -15,6 +15,9 @@ type SearchCommand struct {
 	command.CommandBase
 	command.FlagCommand
 	command.ConfigCommand[config.Config]
+
+	search search_flow.SearchFlow
+	remote remote_flow.RemoteFlow
 }
 
 func NewSearchCommand(configLoader json.Loader[config.Config]) *SearchCommand {
@@ -31,12 +34,13 @@ func (cmd *SearchCommand) Initialize() error {
 	}
 
 	cmd.InitFlagSet(cmd.Name, cmd.Description)
+	cmd.search = search_flow.NewSearchFlow(cmd.Flags)
+	cmd.remote = remote_flow.NewRemoteFlow(cmd.Flags)
+
 	return nil
 }
 
 func (cmd SearchCommand) Run(args []string) error {
-	remote := remote_flow.NewRemoteFlow(cmd.Flags)
-	search := search_flow.NewSearchFlow(cmd.Flags)
 	cmd.ParseFlags(args)
 
 	names, err := cmd.searchNames(remote, search)

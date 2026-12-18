@@ -4,10 +4,12 @@ import (
 	"fmt"
 	"pvault/app/config"
 	config_flow "pvault/app/flow/config"
-	vault_flow "pvault/app/flow/vault"
+	"pvault/app/flow/prompt"
 	search_flow "pvault/app/flow/vault/search"
 	"pvault/tools/clipboard"
 	"pvault/tools/qrcode"
+	"pvault/vault"
+	"pvault/vault/record/types"
 
 	"github.com/binarysoupdev/go-commando/command"
 	"github.com/binarysoupdev/go-extensions/errors"
@@ -19,6 +21,8 @@ type CopyCommand struct {
 	command.CommandBase
 	command.FlagCommand
 	command.ConfigCommand[config.Config]
+
+	search search_flow.SearchFlow
 
 	clipboard clipboard.Clipboard
 	qrcode    qrcode.Renderer
@@ -34,49 +38,31 @@ func NewCopyCommand(configLoader json.Loader[config.Config], clipboard clipboard
 }
 
 func (cmd *CopyCommand) Initialize() error {
-	err := cmd.clipboard.CheckUnsupported()
-	if err != nil {
-		style.Warning.Printf("WARNING: %s (clipboard features may not work)\n", err)
+	if err := cmd.clipboard.CheckUnsupported(); err != nil {
+		style.Warning.Printf("WARNING: %s\n", err)
 	}
 
-	err = config_flow.LoadConfig(&cmd.ConfigCommand)
-	if err != nil {
+	if err := config_flow.LoadConfig(&cmd.ConfigCommand); err != nil {
 		return err
 	}
 
 	cmd.InitFlagSet(cmd.Name, cmd.Description)
+	cmd.search = search_flow.NewSearchFlow(cmd.Flags)
+
 	return nil
 }
 
 func (cmd CopyCommand) Run(args []string) error {
-	search := search_flow.NewSearchFlow(cmd.Flags)
-	//remote := remote_flow.NewRemoteFlow(cmd.Flags)
-
 	username := cmd.Flags.Bool("username", false, "copy username instead of password")
 	qr := cmd.Flags.Bool("qr", false, "render as a qrcode")
 	show := cmd.Flags.Bool("show", false, "print to console")
 	cmd.ParseFlags(args)
 
-	v, err := vault_flow.OpenCurrentVault(cmd.Config.VaultPath)
+	r, err := cmd.loadRecord()
 	if err != nil {
 		return err
 	}
-	defer v.Close()
-
-	names, err := search.SearchNames(v)
-	if err != nil {
-		return err
-	}
-
-	name, err := search.Select(names)
-	if err != nil {
-		return err
-	}
-
-	r, err := vault_flow.LoadRecord(v, name)
-	if err != nil {
-		return err
-	}
+	style.BoldInfo.Printf("[=] Loaded Record: %s\n", r.GetID().String())
 
 	var field string
 	if *username {
@@ -95,6 +81,37 @@ func (cmd CopyCommand) Run(args []string) error {
 	default:
 		return cmd.copyToClipboard(field)
 	}
+}
+
+func (cmd CopyCommand) loadRecord() (types.PasswordRecord, error) {
+	v, err := vault.Open(cmd.Config.VaultPath)
+	if err != nil {
+		return types.PasswordRecord{}, err
+	}
+	defer v.Close()
+
+	name, err := cmd.search.Select(v)
+	if err != nil {
+		return types.PasswordRecord{}, err
+	}
+
+	r, err := v.LoadRecord(name, cmd.promptPassword)
+	if err != nil {
+		return types.PasswordRecord{}, err
+	}
+
+	switch v := r.(type) {
+	case types.PasswordRecord:
+		return v, nil
+	case types.LegacyRecord:
+		return v.Upgrade(), nil
+	default:
+		return types.PasswordRecord{}, errors.New("unsupported record type")
+	}
+}
+
+func (cmd CopyCommand) promptPassword() string {
+	return prompt.Password("Enter PASSWORD: ")
 }
 
 func (cmd CopyCommand) renderToQRCode(field string) error {

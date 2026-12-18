@@ -1,6 +1,7 @@
 package config
 
 import (
+	"fmt"
 	"os"
 
 	"github.com/binarysoupdev/go-extensions/errors"
@@ -20,7 +21,7 @@ func (c Config) ValidateBackupPath() error {
 	}
 
 	if !stat.IsDir() {
-		return errors.New("path not a directory")
+		return errors.New("backup path is not a directory")
 	}
 
 	return nil
@@ -29,11 +30,11 @@ func (c Config) ValidateBackupPath() error {
 func (c Config) ValidateOutputPath() error {
 	stat, err := os.Stat(c.OutputPath)
 	if err != nil {
-		return errors.New("path not found/inaccessible")
+		return fmt.Errorf("output path \"%s\" not found/inaccessible", c.OutputPath)
 	}
 
 	if !stat.IsDir() {
-		return errors.New("path not a directory")
+		return fmt.Errorf("output path \"%s\" is not a directory", c.OutputPath)
 	}
 
 	return nil
