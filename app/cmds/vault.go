@@ -2,7 +2,6 @@ package cmds
 
 import (
 	"fmt"
-	"path/filepath"
 	"pvault/app/config"
 	config_flow "pvault/app/flow/config"
 	vault_flow "pvault/app/flow/vault"
@@ -10,7 +9,6 @@ import (
 	"time"
 
 	"github.com/binarysoupdev/go-commando/command"
-	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/binarysoupdev/go-extensions/json"
 	"github.com/binarysoupdev/got-style/style"
 )
@@ -40,9 +38,7 @@ func (cmd *VaultCommand) Initialize() error {
 
 func (cmd VaultCommand) Run(args []string) error {
 	init := cmd.Flags.Bool("init", false, "initialize the vault")
-	nickname := cmd.Flags.String("nickname", "", "set the vault's nickname")
 	backup := cmd.Flags.Bool("backup", false, "backup the vault to the backup directory")
-	upgrade := cmd.Flags.Bool("upgrade", false, "upgrade the vault if it's out-of-date")
 	cmd.ParseFlags(args)
 
 	style.BoldInfo.Printf("[=] Vault Path: \"%s\"\n", cmd.Config.VaultPath)
@@ -50,46 +46,18 @@ func (cmd VaultCommand) Run(args []string) error {
 	if *init {
 		return cmd.initialize(*nickname)
 	}
-	if *nickname != "" {
-		return cmd.setNickname(*nickname)
-	}
 	if *backup {
 		return cmd.backup()
-	}
-	if *upgrade {
-		return cmd.upgrade()
 	}
 	return cmd.validate()
 }
 
-func (cmd VaultCommand) initialize(nickname string) error {
-	if nickname == "" {
-		nickname = filepath.Base(cmd.Config.VaultPath)
-	}
-
-	_, err := vault.InitializeNew(cmd.Config.VaultPath, nickname)
-	if err != nil {
-		return errors.Chain(err, "error initializing new vault")
-	}
-
-	style.BoldCreate.Printf("[+] New Vault \"%s\" Initialized: %s\n", nickname, cmd.Config.VaultPath)
-	return nil
-}
-
-func (cmd VaultCommand) setNickname(nickname string) error {
-	v, err := vault_flow.OpenLegacyVault(cmd.Config.VaultPath)
-	if err != nil {
+func (cmd VaultCommand) initialize() error {
+	if _, err := vault.InitializeNew(cmd.Config.VaultPath); err != nil {
 		return err
 	}
 
-	v.Meta.Nickname = nickname
-
-	err = v.SaveMetadata()
-	if err != nil {
-		return err
-	}
-
-	style.Create.Printf("[+] Set Nickname: %s\n", v.Meta.Nickname)
+	style.BoldCreate.Printf("[+] New Vault Initialized: %s\n", cmd.Config.VaultPath)
 	return nil
 }
 
@@ -100,31 +68,6 @@ func (cmd VaultCommand) backup() error {
 	}
 
 	return vault_flow.BackupVault(v, cmd.Config)
-}
-
-func (cmd VaultCommand) upgrade() error {
-	v, err := vault_flow.OpenLegacyVault(cmd.Config.VaultPath)
-	if err != nil {
-		return err
-	}
-
-	if !v.IsOutOfDate() {
-		return errors.New("vault is up-to-date")
-	}
-	oldVersion := v.GetVersion()
-
-	err = vault_flow.BackupVault(v, cmd.Config)
-	if err != nil {
-		return err
-	}
-
-	err = v.Upgrade()
-	if err != nil {
-		return errors.Chain(err, "error upgrading vault")
-	}
-
-	style.BoldCreate.Printf("[+] Vault Upgraded (@v%d -> @v%d)\n", oldVersion, v.GetVersion())
-	return nil
 }
 
 func (cmd VaultCommand) validate() error {

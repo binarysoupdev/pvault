@@ -62,7 +62,7 @@ func (cmd CreateCommand) Run(args []string) error {
 		r.Password = password_flow.NewRandom(*pass)
 	}
 
-	if err := cmd.createRecord(r); err != nil {
+	if err := cmd.saveRecord(r); err != nil {
 		return err
 	}
 	style.BoldCreate.Printf("[+] Created Record: %s\n", r.GetID().String())
@@ -76,7 +76,7 @@ func (cmd CreateCommand) Run(args []string) error {
 	return nil
 }
 
-func (cmd CreateCommand) createRecord(r record.Record) error {
+func (cmd CreateCommand) saveRecord(r record.Record) error {
 	v, err := vault.Open(cmd.Config.VaultPath)
 	if err != nil {
 		return err

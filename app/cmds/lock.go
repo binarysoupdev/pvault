@@ -1,15 +1,18 @@
 package cmds
 
 import (
+	"encoding/json"
+	"fmt"
 	"os"
 	"pvault/app/config"
 	config_flow "pvault/app/flow/config"
-	vault_flow "pvault/app/flow/vault"
+	"pvault/app/flow/prompt"
 	"pvault/vault"
+	"pvault/vault/record"
+	"pvault/vault/record/types"
 
 	"github.com/binarysoupdev/go-commando/command"
 	"github.com/binarysoupdev/go-extensions/errors"
-	"github.com/binarysoupdev/go-extensions/json"
 	"github.com/binarysoupdev/got-style/style"
 )
 
@@ -44,28 +47,51 @@ func (cmd LockCommand) Run(args []string) error {
 		return errors.New("\"path\" cannot be empty")
 	}
 
-	v, err := vault.Open(cmd.Config.VaultPath)
+	r, err := cmd.parseRecord(*path)
 	if err != nil {
+		return fmt.Errorf("invalid source record: %s", err)
+	}
+
+	if err := cmd.saveRecord(r); err != nil {
 		return err
 	}
+	style.BoldCreate.Printf("[+] Saved Record: %s\n", r.GetID().String())
 
-	r, err := json.UnmarshalFile[record_v2.Record](*path)
-	if err != nil {
-		return errors.Chain(err, "error loading source record")
-	}
-
-	err = vault_flow.SaveRecord(v, r)
-	if err != nil {
+	if err = os.Remove(*path); err != nil {
 		return err
-	}
-
-	err = os.Remove(*path)
-	if err != nil {
-		return errors.Chain(err, "error removing source record")
 	}
 
 	style.Delete.Printf("[-] %s\n", *path)
 	return nil
 }
 
-func (cmd LockCommand) 
+func (cmd LockCommand) parseRecord(path string) (record.Record, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+
+	var r types.PasswordRecord
+	return r, json.NewDecoder(file).Decode(&r)
+}
+
+func (cmd LockCommand) saveRecord(r record.Record) error {
+	v, err := vault.Open(cmd.Config.VaultPath)
+	if err != nil {
+		return err
+	}
+	defer v.Close()
+
+	if err := v.ValidateRecord(r); err != nil {
+		return fmt.Errorf("invalid record: %s", err)
+	}
+	style.Success.Println("[=] Record Verified")
+
+	password := prompt.Password("Enter PASSWORD: ")
+	if prompt.Password("Verify PASSWORD: ") != password {
+		return errors.New("passwords do not match")
+	}
+
+	return v.SaveRecord(r, func() string { return password })
+}
