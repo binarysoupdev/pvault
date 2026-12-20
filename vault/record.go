@@ -1,6 +1,7 @@
 package vault
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"pvault/vault/record"
@@ -40,7 +41,7 @@ func (v Vault) SaveRecord(r record.Record, password record.PasswordFunc) error {
 
 	if err := record.NewEncoder(file).Encode(r, password); err != nil {
 		v.Log.Printf("[x] save record failed for name \"%s\": %s\n", r.GetName(), err)
-		return err
+		return fmt.Errorf("error encoding record: %s", err)
 	}
 
 	existingName, ok := v.Map.FindName(r.GetID())
@@ -49,8 +50,7 @@ func (v Vault) SaveRecord(r record.Record, password record.PasswordFunc) error {
 	}
 	v.Map[r.GetName()] = r.GetID()
 
-	err = v.SaveIndex()
-	if err != nil {
+	if err := v.SaveIndex(); err != nil {
 		return err
 	}
 

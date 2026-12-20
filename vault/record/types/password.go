@@ -4,6 +4,8 @@ import (
 	"github.com/google/uuid"
 )
 
+const PASSWORD_RECORD = 2
+
 type PasswordRecord struct {
 	ID       uuid.UUID      `json:"id"`
 	Name     string         `json:"name"`

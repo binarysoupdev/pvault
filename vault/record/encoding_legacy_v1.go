@@ -13,27 +13,28 @@ import (
 
 const ENCODING_LEGACY_V1 = 1
 
-func (e Encoder) EncodeLegacyV1(r types.LegacyRecord, password PasswordFunc) error {
+func (e *Encoder) EncodeLegacyV1(r types.LegacyRecord, password PasswordFunc) error {
 	if password == nil {
 		return errors.New("password required but not provided")
 	}
 
-	header := make([]byte, 0, 2+16+len(r.Name)+crypt.SALT_SIZE)
-	binary.BigEndian.PutUint16(header, uint16(len(r.Name)))
+	bytes := make([]byte, 2)
+	binary.BigEndian.PutUint16(bytes, uint16(len(r.Name)))
 
-	header = append(header, r.ID[:]...)
-	header = append(header, []byte(r.Name)...)
+	e.buffer.Write(bytes)
+	e.buffer.Write(r.ID[:])
+	e.buffer.Write([]byte(r.Name))
 
 	crypt, salt := crypt.NewFromPassword(password())
-	header = append(header, salt...)
+	e.buffer.Write(salt)
 
 	plaintext, err := json.Marshal(r)
 	if err != nil {
 		return err
 	}
+	e.buffer.Write(crypt.Encrypt(plaintext))
 
-	_, err = e.writer.Write(crypt.EncryptAppend(header, plaintext))
-	return err
+	return e.flushBuffer()
 }
 
 func (d Decoder) DecodeLegacyV1(password PasswordFunc) (types.LegacyRecord, error) {

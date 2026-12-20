@@ -11,20 +11,21 @@ import (
 
 const ENCODING_RECORD_V1 = 2
 
-func (e Encoder) EncodeRecordV1(r Record, password PasswordFunc) error {
+func (e *Encoder) EncodeRecordV1(r Record, password PasswordFunc) error {
 	if password == nil {
 		return errors.New("password required but not provided")
 	}
 
 	crypt, salt := crypt.NewFromPassword(password())
+	e.buffer.Write(salt)
 
 	plaintext, err := json.Marshal(r)
 	if err != nil {
 		return err
 	}
+	e.buffer.Write(crypt.Encrypt(plaintext))
 
-	_, err = e.writer.Write(crypt.EncryptAppend(salt, plaintext))
-	return err
+	return e.flushBuffer()
 }
 
 func (d Decoder) DecodeRecordV1(password PasswordFunc) (Record, error) {

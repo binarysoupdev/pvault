@@ -4,6 +4,8 @@ import (
 	"github.com/google/uuid"
 )
 
+const LEGACY_RECORD = 1
+
 type LegacyRecord struct {
 	ID   uuid.UUID
 	Name string
