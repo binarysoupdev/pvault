@@ -7,12 +7,17 @@ import (
 	"pvault/vault/record/types"
 
 	"github.com/binarysoupdev/cryptool/crypt"
+	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/google/uuid"
 )
 
 const ENCODING_LEGACY_V1 = 1
 
 func (e Encoder) EncodeLegacyV1(r types.LegacyRecord, password PasswordFunc) error {
+	if password == nil {
+		return errors.New("password required but not provided")
+	}
+
 	header := make([]byte, 0, 2+16+len(r.Name)+crypt.SALT_SIZE)
 	binary.BigEndian.PutUint16(header, uint16(len(r.Name)))
 
@@ -33,6 +38,10 @@ func (e Encoder) EncodeLegacyV1(r types.LegacyRecord, password PasswordFunc) err
 
 func (d Decoder) DecodeLegacyV1(password PasswordFunc) (types.LegacyRecord, error) {
 	var r types.LegacyRecord
+
+	if password == nil {
+		return r, errors.New("password required but not provided")
+	}
 
 	length := make([]byte, 2)
 	if _, err := io.ReadFull(d.reader, length); err != nil {

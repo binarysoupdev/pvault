@@ -6,11 +6,16 @@ import (
 	"pvault/vault/record/types"
 
 	"github.com/binarysoupdev/cryptool/crypt"
+	"github.com/binarysoupdev/go-extensions/errors"
 )
 
 const ENCODING_RECORD_V1 = 2
 
 func (e Encoder) EncodeRecordV1(r Record, password PasswordFunc) error {
+	if password == nil {
+		return errors.New("password required but not provided")
+	}
+
 	crypt, salt := crypt.NewFromPassword(password())
 
 	plaintext, err := json.Marshal(r)
@@ -23,6 +28,10 @@ func (e Encoder) EncodeRecordV1(r Record, password PasswordFunc) error {
 }
 
 func (d Decoder) DecodeRecordV1(password PasswordFunc) (Record, error) {
+	if password == nil {
+		return nil, errors.New("password required but not provided")
+	}
+
 	salt := make([]byte, crypt.SALT_SIZE)
 	if _, err := io.ReadFull(d.reader, salt); err != nil {
 		return nil, err
