@@ -4,39 +4,33 @@ import (
 	"fmt"
 	"log"
 	"net"
-	"pvault/app/config"
-	config_flow "pvault/app/flow/config"
-	"pvault/app/flow/prompt"
-	"pvault/vault"
-	"pvault/vault/remote"
+	"pvault/app/flags"
+	"pvault/app/util"
+	"pvault/vault/conn"
 
 	"github.com/binarysoupdev/cryptool/crypt"
 	"github.com/binarysoupdev/go-commando/command"
 	"github.com/binarysoupdev/go-extensions/errors"
-	"github.com/binarysoupdev/go-extensions/json"
 	"github.com/binarysoupdev/got-style/style"
 )
 
 type HostCommand struct {
 	command.CommandBase
 	command.FlagCommand
-	command.ConfigCommand[config.Config]
+
+	vault flags.VaultFlags
 }
 
-func NewHostCommand(configLoader json.Loader[config.Config]) *HostCommand {
+func NewHostCommand() *HostCommand {
 	return &HostCommand{
-		CommandBase:   command.NewCommandBase("host", "run the vault as a host"),
-		ConfigCommand: command.NewConfigCommand(configLoader),
+		CommandBase: command.NewCommandBase("host", "Run the vault as a host"),
 	}
 }
 
 func (cmd *HostCommand) Initialize() error {
-	err := config_flow.LoadConfig(&cmd.ConfigCommand)
-	if err != nil {
-		return err
-	}
-
 	cmd.InitFlagSet(cmd.Name, cmd.Description)
+	cmd.vault = flags.NewVaultFlags(cmd.Flags)
+
 	return nil
 }
 
@@ -44,13 +38,13 @@ func (cmd HostCommand) Run(args []string) error {
 	port := cmd.Flags.String("port", "8080", "the port to run on")
 	cmd.Flags.Parse(args)
 
-	v, err := vault.Open(cmd.Config.VaultPath)
+	v, err := cmd.vault.OpenLocal()
 	if err != nil {
 		return err
 	}
 
-	password := prompt.Password("Enter PASSWORD: ")
-	if prompt.Password("Verify PASSWORD: ") != password {
+	password := util.PromptPassword("Enter PASSWORD: ")
+	if util.PromptPassword("Verify PASSWORD: ") != password {
 		return errors.New("passwords do not match")
 	}
 
@@ -62,28 +56,28 @@ func (cmd HostCommand) Run(args []string) error {
 	style.BoldInfo.Printf("Listening at: %s\n", ln.Addr())
 
 	for {
-		conn, err := ln.Accept()
+		c, err := ln.Accept()
 		if err != nil {
 			return errors.Chain(err, "error accepting new client")
 		}
 
-		log.Println(style.Create.Sprintf("[+] Accepted Client: %s", conn.RemoteAddr().String()))
-		v.Log.Printf("[+] connected to client: %s\n", conn.RemoteAddr().String())
+		log.Println(style.Create.Sprintf("[+] Accepted Client: %s", c.RemoteAddr().String()))
+		v.Log.Printf("[+] connected to client: %s\n", c.RemoteAddr().String())
 
-		cryptConn, err := crypt.EncryptHostConn(conn, func() string { return password })
+		crypt, err := crypt.EncryptHostConn(c, func() string { return password })
 		if err != nil {
 			v.Log.Printf("[x] authentication failed: %s\n", err)
 			cmd.logError(fmt.Errorf("error encrypting connection: %s", err))
 			continue
 		}
 
-		if err := remote.NewHost(v).Handle(cryptConn); err != nil {
+		if err := conn.NewHost(v).Handle(crypt); err != nil {
 			cmd.logError(err)
 			continue
 		}
 
 		log.Println(style.Delete.Sprint("[=] Connection Ended"))
-		v.Log.Printf("[x] lost client: %s\n", conn.RemoteAddr().String())
+		v.Log.Printf("[x] lost client: %s\n", c.RemoteAddr().String())
 	}
 }
 

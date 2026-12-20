@@ -1,18 +1,28 @@
 package flags
 
 import (
-	"pvault/vault/record"
-
-	"github.com/google/uuid"
+	"flag"
+	"path/filepath"
+	"pvault/build"
+	"pvault/vault"
 )
 
-type Vault interface {
-	Close() error
+type VaultFlags struct {
+	path *string
+}
 
-	SearchNames(term string) ([]string, error)
+func NewVaultFlags(flags *flag.FlagSet) VaultFlags {
+	path := filepath.Join(build.DataPath(), "vault")
 
-	ValidateRecord(r record.Record) error
-	SaveRecord(r record.Record, password record.PasswordFunc) error
-	LoadRecord(name string, password record.PasswordFunc) (record.Record, error)
-	DeleteRecord(name string) (uuid.UUID, error)
+	return VaultFlags{
+		path: flags.String("vault", path, "the vault path"),
+	}
+}
+
+func (f VaultFlags) InitializeNew() (vault.Vault, error) {
+	return vault.InitializeNew(*f.path)
+}
+
+func (f VaultFlags) OpenLocal() (vault.Vault, error) {
+	return vault.Open(*f.path)
 }

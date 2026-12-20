@@ -3,54 +3,39 @@ package app
 import (
 	json_std "encoding/json"
 	"os"
-	"path/filepath"
-	"pvault/app/config"
-	config_flow "pvault/app/flow/config"
-	"pvault/app/flow/prompt"
-	search_flow "pvault/app/flow/vault/search"
-	"pvault/vault"
+	"pvault/app/flags"
+	"pvault/app/util"
 	"pvault/vault/record"
 	"pvault/vault/record/types"
 
 	"github.com/binarysoupdev/go-commando/command"
-	"github.com/binarysoupdev/go-extensions/errors"
-	"github.com/binarysoupdev/go-extensions/json"
 	"github.com/binarysoupdev/got-style/style"
 )
 
 type UnlockCommand struct {
 	command.CommandBase
 	command.FlagCommand
-	command.ConfigCommand[config.Config]
 
-	search search_flow.SearchFlow
+	vault  flags.VaultFlags
+	search flags.SearchFlags
 }
 
-func NewUnlockCommand(configLoader json.Loader[config.Config]) *UnlockCommand {
+func NewUnlockCommand() *UnlockCommand {
 	return &UnlockCommand{
-		CommandBase:   command.NewCommandBase("unlock", "Unlock a record from the vault"),
-		ConfigCommand: command.NewConfigCommand(configLoader),
+		CommandBase: command.NewCommandBase("unlock", "Unlock a record from the vault"),
 	}
 }
 
 func (cmd *UnlockCommand) Initialize() error {
-	err := config_flow.LoadConfig(&cmd.ConfigCommand)
-	if err != nil {
-		return err
-	}
-
-	err = cmd.Config.ValidateOutputPath()
-	if err != nil {
-		return errors.Chain(err, "error validating \"config.output_path\"")
-	}
-
 	cmd.InitFlagSet(cmd.Name, cmd.Description)
-	cmd.search = search_flow.NewSearchFlow(cmd.Flags)
+	cmd.vault = flags.NewVaultFlags(cmd.Flags)
+	cmd.search = flags.NewSearchFlags(cmd.Flags)
 
 	return nil
 }
 
 func (cmd UnlockCommand) Run(args []string) error {
+	out := cmd.Flags.String("out", "", "output path for the new record")
 	cmd.ParseFlags(args)
 
 	r, err := cmd.loadRecord()
@@ -59,7 +44,7 @@ func (cmd UnlockCommand) Run(args []string) error {
 	}
 	style.BoldInfo.Printf("[=] Loaded Record: %s\n", r.GetID().String())
 
-	path, err := cmd.outputRecord(r)
+	path, err := cmd.outputRecord(r, *out)
 	if err != nil {
 		return err
 	}
@@ -69,7 +54,7 @@ func (cmd UnlockCommand) Run(args []string) error {
 }
 
 func (cmd UnlockCommand) loadRecord() (record.Record, error) {
-	v, err := vault.Open(cmd.Config.VaultPath)
+	v, err := cmd.vault.OpenLocal()
 	if err != nil {
 		return nil, err
 	}
@@ -91,8 +76,10 @@ func (cmd UnlockCommand) loadRecord() (record.Record, error) {
 	return r, nil
 }
 
-func (cmd UnlockCommand) outputRecord(r record.Record) (string, error) {
-	path := filepath.Join(cmd.Config.OutputPath, r.GetID().String()+".json")
+func (cmd UnlockCommand) outputRecord(r record.Record, path string) (string, error) {
+	if path == "" {
+		path = r.GetID().String() + ".json"
+	}
 
 	file, err := os.Create(path)
 	if err != nil {
@@ -104,5 +91,5 @@ func (cmd UnlockCommand) outputRecord(r record.Record) (string, error) {
 }
 
 func (cmd UnlockCommand) promptPassword() string {
-	return prompt.Password("Enter PASSWORD: ")
+	return util.PromptPassword("Enter PASSWORD: ")
 }

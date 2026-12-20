@@ -5,16 +5,12 @@ package main
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 	"pvault/app"
-	"pvault/app/config"
-	"pvault/build"
 	"pvault/tools/clipboard"
 	"pvault/tools/qrcode"
 	"pvault/version"
 
 	"github.com/binarysoupdev/go-commando/command"
-	"github.com/binarysoupdev/go-extensions/json"
 	"github.com/binarysoupdev/got-style/style"
 )
 
@@ -40,29 +36,17 @@ func printDefault(runner command.Runner) {
 //=================================================
 
 func buildRunner() command.Runner {
-	configLoader := json.NewLoader[config.Config](configPath())
 	clipboard := clipboard.AtottoClipboard{}
 	qrcode := qrcode.Skip2Renderer{}
 
 	return command.NewRunner(
-		app.NewConfigCommand(configLoader),
-		app.NewVaultCommand(configLoader),
-		app.NewPasswordCommand(clipboard),
-		app.NewSearchCommand(configLoader),
-		app.NewCreateCommand(configLoader),
-		app.NewLockCommand(configLoader),
-		app.NewUnlockCommand(configLoader),
-		app.NewDeleteCommand(configLoader),
-		app.NewCopyCommand(configLoader, clipboard, qrcode),
-		app.NewHostCommand(configLoader),
+		app.NewVaultCommand(),
+		app.NewSearchCommand(),
+		app.NewCreateCommand(),
+		app.NewLockCommand(),
+		app.NewUnlockCommand(),
+		app.NewDeleteCommand(),
+		app.NewCopyCommand(clipboard, qrcode),
+		app.NewHostCommand(),
 	)
-}
-
-func configPath() string {
-	val := os.Getenv("CONFIG")
-	if val != "" {
-		return val
-	}
-
-	return filepath.Join(build.DataPath(), "config.json")
 }

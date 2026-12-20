@@ -1,39 +1,31 @@
 package app
 
 import (
-	"pvault/app/config"
 	"pvault/app/flags"
-	config_flow "pvault/app/flow/config"
 
 	"github.com/binarysoupdev/go-commando/command"
-	"github.com/binarysoupdev/go-extensions/json"
 )
 
 type SearchCommand struct {
 	command.CommandBase
 	command.FlagCommand
-	command.ConfigCommand[config.Config]
 
-	search flags.SearchFlag
-	conn   flags.ConnFlag
+	vault  flags.VaultFlags
+	search flags.SearchFlags
+	conn   flags.ConnFlags
 }
 
-func NewSearchCommand(configLoader json.Loader[config.Config]) *SearchCommand {
+func NewSearchCommand() *SearchCommand {
 	return &SearchCommand{
-		CommandBase:   command.NewCommandBase("search", "Search records in the vault"),
-		ConfigCommand: command.NewConfigCommand(configLoader),
+		CommandBase: command.NewCommandBase("search", "Search records in the vault"),
 	}
 }
 
 func (cmd *SearchCommand) Initialize() error {
-	err := config_flow.LoadConfig(&cmd.ConfigCommand)
-	if err != nil {
-		return err
-	}
-
 	cmd.InitFlagSet(cmd.Name, cmd.Description)
-	cmd.search = flags.NewSearchFlag(cmd.Flags)
-	cmd.conn = flags.NewConnFlag(cmd.Flags, cmd.Config.VaultPath)
+	cmd.vault = flags.NewVaultFlags(cmd.Flags)
+	cmd.search = flags.NewSearchFlags(cmd.Flags)
+	cmd.conn = flags.NewConnFlags(cmd.Flags, cmd.vault)
 
 	return nil
 }
@@ -41,7 +33,7 @@ func (cmd *SearchCommand) Initialize() error {
 func (cmd SearchCommand) Run(args []string) error {
 	cmd.ParseFlags(args)
 
-	v, err := cmd.conn.ConnectToVault()
+	v, err := cmd.conn.OpenLocalOrRemote()
 	if err != nil {
 		return err
 	}

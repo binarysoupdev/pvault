@@ -3,36 +3,48 @@ package flags
 import (
 	"flag"
 	"net"
-	"pvault/app/flow/prompt"
-	"pvault/vault"
+	"pvault/app/util"
 	"pvault/vault/conn"
+	"pvault/vault/record"
 
 	"github.com/binarysoupdev/cryptool/crypt"
 	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/binarysoupdev/got-style/style"
+	"github.com/google/uuid"
 )
 
-type ConnFlag struct {
+type Vault interface {
+	Close() error
+
+	SearchNames(term string) ([]string, error)
+
+	ValidateRecord(r record.Record) error
+	SaveRecord(r record.Record, password record.PasswordFunc) error
+	LoadRecord(name string, password record.PasswordFunc) (record.Record, error)
+	DeleteRecord(name string) (uuid.UUID, error)
+}
+
+type ConnFlags struct {
 	remote *string
-	local  string
+	vault  VaultFlags
 }
 
-func NewConnFlag(flags *flag.FlagSet, local string) ConnFlag {
-	return ConnFlag{
+func NewConnFlags(flags *flag.FlagSet, vault VaultFlags) ConnFlags {
+	return ConnFlags{
 		remote: flags.String("remote", "", "address of a remote vault"),
-		local:  local,
+		vault:  vault,
 	}
 }
 
-func (f ConnFlag) ConnectToVault() (Vault, error) {
+func (f ConnFlags) OpenLocalOrRemote() (Vault, error) {
 	if *f.remote != "" {
-		return f.connectToHost()
+		return f.OpenRemote()
 	} else {
-		return vault.Open(f.local)
+		return f.vault.OpenLocal()
 	}
 }
 
-func (f ConnFlag) connectToHost() (conn.Client, error) {
+func (f ConnFlags) OpenRemote() (conn.Client, error) {
 	c, err := net.Dial("tcp", *f.remote)
 	if err != nil {
 		return conn.Client{}, err
@@ -47,6 +59,6 @@ func (f ConnFlag) connectToHost() (conn.Client, error) {
 	return conn.NewClient(crypt, c), nil
 }
 
-func (ConnFlag) promptPassword() string {
-	return prompt.Password("Host PASSWORD: ")
+func (ConnFlags) promptPassword() string {
+	return util.PromptPassword("Host PASSWORD: ")
 }

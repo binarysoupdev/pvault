@@ -2,7 +2,7 @@ package flags
 
 import (
 	"flag"
-	"pvault/app/flow/prompt"
+	"pvault/app/util"
 	"strings"
 
 	"github.com/binarysoupdev/go-extensions/errors"
@@ -12,17 +12,17 @@ import (
 var RESULT_STYLE = style.New(style.YELLOW)
 var HIGHLIGHT_STYLE = style.New(style.YELLOW, style.UNDERLINE)
 
-type SearchFlag struct {
+type SearchFlags struct {
 	term *string
 }
 
-func NewSearchFlag(flags *flag.FlagSet) SearchFlag {
-	return SearchFlag{
+func NewSearchFlags(flags *flag.FlagSet) SearchFlags {
+	return SearchFlags{
 		term: flags.String("s", "", "the search term"),
 	}
 }
 
-func (f SearchFlag) Display(v Vault) error {
+func (f SearchFlags) Display(v Vault) error {
 	names, err := v.SearchNames(*f.term)
 	if err != nil {
 		return err
@@ -32,7 +32,7 @@ func (f SearchFlag) Display(v Vault) error {
 	return nil
 }
 
-func (f SearchFlag) Select(v Vault) (string, error) {
+func (f SearchFlags) Select(v Vault) (string, error) {
 	names, err := v.SearchNames(*f.term)
 	if err != nil {
 		return "", err
@@ -48,7 +48,7 @@ func (f SearchFlag) Select(v Vault) (string, error) {
 	}
 
 	f.displayMatches(names)
-	index := prompt.Number("Enter INDEX: ", -1)
+	index := util.PromptNumber("Enter INDEX: ", -1)
 
 	if index < 0 || index >= len(names) {
 		return "", errors.Format("invalid index \"%d\"", index)
@@ -57,13 +57,13 @@ func (f SearchFlag) Select(v Vault) (string, error) {
 	return names[index], nil
 }
 
-func (f SearchFlag) displayMatches(matches []string) {
+func (f SearchFlags) displayMatches(matches []string) {
 	for i, match := range matches {
 		f.displayMatch(match, i)
 	}
 }
 
-func (f SearchFlag) displayMatch(match string, index int) {
+func (f SearchFlags) displayMatch(match string, index int) {
 	start := strings.Index(strings.ToLower(match), strings.ToLower(*f.term))
 	end := start + len(*f.term)
 

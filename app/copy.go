@@ -2,38 +2,33 @@ package app
 
 import (
 	"fmt"
-	"pvault/app/config"
 	"pvault/app/flags"
-	config_flow "pvault/app/flow/config"
-	"pvault/app/flow/prompt"
+	"pvault/app/util"
 	"pvault/tools/clipboard"
 	"pvault/tools/qrcode"
-	"pvault/vault"
 	"pvault/vault/record/types"
 
 	"github.com/binarysoupdev/go-commando/command"
 	"github.com/binarysoupdev/go-extensions/errors"
-	"github.com/binarysoupdev/go-extensions/json"
 	"github.com/binarysoupdev/got-style/style"
 )
 
 type CopyCommand struct {
 	command.CommandBase
 	command.FlagCommand
-	command.ConfigCommand[config.Config]
 
-	search flags.SearchFlag
+	vault  flags.VaultFlags
+	search flags.SearchFlags
 
 	clipboard clipboard.Clipboard
 	qrcode    qrcode.Renderer
 }
 
-func NewCopyCommand(configLoader json.Loader[config.Config], clipboard clipboard.Clipboard, qrcode qrcode.Renderer) *CopyCommand {
+func NewCopyCommand(clipboard clipboard.Clipboard, qrcode qrcode.Renderer) *CopyCommand {
 	return &CopyCommand{
-		CommandBase:   command.NewCommandBase("copy", "Copy password/username of a record"),
-		ConfigCommand: command.NewConfigCommand(configLoader),
-		clipboard:     clipboard,
-		qrcode:        qrcode,
+		CommandBase: command.NewCommandBase("copy", "Copy password/username of a record"),
+		clipboard:   clipboard,
+		qrcode:      qrcode,
 	}
 }
 
@@ -42,12 +37,9 @@ func (cmd *CopyCommand) Initialize() error {
 		style.Warning.Printf("WARNING: %s\n", err)
 	}
 
-	if err := config_flow.LoadConfig(&cmd.ConfigCommand); err != nil {
-		return err
-	}
-
 	cmd.InitFlagSet(cmd.Name, cmd.Description)
-	cmd.search = flags.NewSearchFlag(cmd.Flags)
+	cmd.vault = flags.NewVaultFlags(cmd.Flags)
+	cmd.search = flags.NewSearchFlags(cmd.Flags)
 
 	return nil
 }
@@ -84,7 +76,7 @@ func (cmd CopyCommand) Run(args []string) error {
 }
 
 func (cmd CopyCommand) loadRecord() (types.PasswordRecord, error) {
-	v, err := vault.Open(cmd.Config.VaultPath)
+	v, err := cmd.vault.OpenLocal()
 	if err != nil {
 		return types.PasswordRecord{}, err
 	}
@@ -111,7 +103,7 @@ func (cmd CopyCommand) loadRecord() (types.PasswordRecord, error) {
 }
 
 func (cmd CopyCommand) promptPassword() string {
-	return prompt.Password("Enter PASSWORD: ")
+	return util.PromptPassword("Enter PASSWORD: ")
 }
 
 func (cmd CopyCommand) renderToQRCode(field string) error {

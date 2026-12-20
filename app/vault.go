@@ -3,78 +3,67 @@ package app
 import (
 	"fmt"
 	"path/filepath"
-	"pvault/app/config"
-	config_flow "pvault/app/flow/config"
-	vault_flow "pvault/app/flow/vault"
-	"pvault/vault"
+	"pvault/app/flags"
 	"time"
 
 	"github.com/binarysoupdev/go-commando/command"
 	"github.com/binarysoupdev/go-extensions/errors"
-	"github.com/binarysoupdev/go-extensions/json"
 	"github.com/binarysoupdev/got-style/style"
 )
 
 type VaultCommand struct {
 	command.CommandBase
 	command.FlagCommand
-	command.ConfigCommand[config.Config]
+
+	vault flags.VaultFlags
 }
 
-func NewVaultCommand(configLoader json.Loader[config.Config]) *VaultCommand {
+func NewVaultCommand() *VaultCommand {
 	return &VaultCommand{
-		CommandBase:   command.NewCommandBase("vault", "Configure the vault"),
-		ConfigCommand: command.NewConfigCommand(configLoader),
+		CommandBase: command.NewCommandBase("vault", "Configure the vault"),
 	}
 }
 
 func (cmd *VaultCommand) Initialize() error {
-	err := config_flow.LoadConfig(&cmd.ConfigCommand)
-	if err != nil {
-		return err
-	}
-
-	if err := cmd.Config.ValidateBackupPath(); err != nil {
-		return errors.Chain(err, "error validating \"config.backup_path\"")
-	}
-
 	cmd.InitFlagSet(cmd.Name, cmd.Description)
+	cmd.vault = flags.NewVaultFlags(cmd.Flags)
+
 	return nil
 }
 
 func (cmd VaultCommand) Run(args []string) error {
 	init := cmd.Flags.Bool("init", false, "initialize the vault")
-	backup := cmd.Flags.Bool("backup", false, "backup the vault to the backup directory")
+	backup := cmd.Flags.String("backup", "", "backup the vault")
 	cmd.ParseFlags(args)
-
-	style.BoldInfo.Printf("[=] Vault Path: \"%s\"\n", cmd.Config.VaultPath)
 
 	if *init {
 		return cmd.initialize()
 	}
-	if *backup {
-		return cmd.backup()
+	if *backup != "" {
+		return cmd.backup(*backup)
 	}
-	return cmd.validate()
+	return cmd.status()
 }
 
 func (cmd VaultCommand) initialize() error {
-	if _, err := vault.InitializeNew(cmd.Config.VaultPath); err != nil {
-		return err
-	}
-
-	style.BoldCreate.Printf("[+] New Vault Initialized: %s\n", cmd.Config.VaultPath)
-	return nil
-}
-
-func (cmd VaultCommand) backup() error {
-	v, err := vault.Open(cmd.Config.VaultPath)
+	v, err := cmd.vault.InitializeNew()
 	if err != nil {
 		return err
 	}
 	defer v.Close()
 
-	path := filepath.Join(cmd.Config.BackupPath, time.Now().Format(time.DateTime))
+	style.BoldCreate.Printf("[+] New Vault Initialized: %s\n", v.Path)
+	return nil
+}
+
+func (cmd VaultCommand) backup(path string) error {
+	v, err := cmd.vault.OpenLocal()
+	if err != nil {
+		return err
+	}
+	defer v.Close()
+
+	path = filepath.Join(path, time.Now().Format(time.DateTime))
 
 	if err := v.Backup(path); err != nil {
 		return errors.Chain(err, "error backing vault")
@@ -84,14 +73,14 @@ func (cmd VaultCommand) backup() error {
 	return nil
 }
 
-func (cmd VaultCommand) validate() error {
-	v, err := vault_flow.OpenCurrentVault(cmd.Config.VaultPath)
+func (cmd VaultCommand) status() error {
+	v, err := cmd.vault.OpenLocal()
 	if err != nil {
 		return err
 	}
+	defer v.Close()
 
-	style.Success.Printf("Verified vault \"%s\" (@v%d)\n", v.Meta.Nickname, v.GetVersion())
-	fmt.Printf("Created on %s\n", v.Meta.CreationDate.Format(time.DateOnly))
+	style.Success.Printf("Vault found at \"%s\"\n", v.Path)
 	fmt.Printf("[%d] records found\n", len(v.Map))
 
 	return nil

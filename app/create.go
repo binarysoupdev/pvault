@@ -3,63 +3,51 @@ package app
 import (
 	json_std "encoding/json"
 	"os"
-	"path/filepath"
-	"pvault/app/config"
-	config_flow "pvault/app/flow/config"
-	password_flow "pvault/app/flow/password"
-	"pvault/vault"
+	"pvault/app/flags"
+	"pvault/app/util"
 	"pvault/vault/record"
 	"pvault/vault/record/types"
 
 	"github.com/binarysoupdev/go-commando/command"
 	"github.com/binarysoupdev/go-extensions/errors"
-	"github.com/binarysoupdev/go-extensions/json"
 	"github.com/binarysoupdev/got-style/style"
 )
 
 type CreateCommand struct {
 	command.CommandBase
 	command.FlagCommand
-	command.ConfigCommand[config.Config]
+
+	vault flags.VaultFlags
 }
 
-func NewCreateCommand(configLoader json.Loader[config.Config]) *CreateCommand {
+func NewCreateCommand() *CreateCommand {
 	return &CreateCommand{
-		CommandBase:   command.NewCommandBase("create", "Create a new vault record"),
-		ConfigCommand: command.NewConfigCommand(configLoader),
+		CommandBase: command.NewCommandBase("create", "Create a new vault record"),
 	}
 }
 
 func (cmd *CreateCommand) Initialize() error {
-	err := config_flow.LoadConfig(&cmd.ConfigCommand)
-	if err != nil {
-		return err
-	}
-
-	err = cmd.Config.ValidateOutputPath()
-	if err != nil {
-		return err
-	}
-
 	cmd.InitFlagSet(cmd.Name, cmd.Description)
+	cmd.vault = flags.NewVaultFlags(cmd.Flags)
+
 	return nil
 }
 
 func (cmd CreateCommand) Run(args []string) error {
 	name := cmd.Flags.String("name", "", "name of the record")
-	pass := cmd.Flags.Int("pass", 0, "populate the password field with a random n-len string")
+	pass := cmd.Flags.Uint("pass", 0, "populate the password field with a random n-len string")
+	out := cmd.Flags.String("out", "", "output path for the new record")
 	cmd.ParseFlags(args)
+
+	const MAX_PASS_LENGTH = 256
 
 	if *name == "" {
 		return errors.New("\"name\" cannot be empty")
 	}
-	if *pass > MAX_PASS_LENGTH {
-		return errors.Format("\"pass\" cannot be greater than %d", MAX_PASS_LENGTH)
-	}
 
-	r := types.NewPasswordRecord(*name)
-	if *pass > 0 {
-		r.Password = password_flow.NewRandom(*pass)
+	r, err := cmd.newRecord(*name, *pass)
+	if err != nil {
+		return err
 	}
 
 	if err := cmd.saveRecord(r); err != nil {
@@ -67,7 +55,7 @@ func (cmd CreateCommand) Run(args []string) error {
 	}
 	style.BoldCreate.Printf("[+] Created Record: %s\n", r.GetID().String())
 
-	path, err := cmd.outputRecord(r)
+	path, err := cmd.outputRecord(r, *out)
 	if err != nil {
 		return err
 	}
@@ -76,8 +64,19 @@ func (cmd CreateCommand) Run(args []string) error {
 	return nil
 }
 
+func (cmd CreateCommand) newRecord(name string, passLen uint) (record.Record, error) {
+	r := types.NewPasswordRecord(name)
+	if passLen == 0 {
+		return r, nil
+	}
+
+	var err error
+	r.Password, err = util.NewRandomPassword(passLen)
+	return r, err
+}
+
 func (cmd CreateCommand) saveRecord(r record.Record) error {
-	v, err := vault.Open(cmd.Config.VaultPath)
+	v, err := cmd.vault.OpenLocal()
 	if err != nil {
 		return err
 	}
@@ -86,8 +85,10 @@ func (cmd CreateCommand) saveRecord(r record.Record) error {
 	return v.SaveRecord(r, nil)
 }
 
-func (cmd CreateCommand) outputRecord(r record.Record) (string, error) {
-	path := filepath.Join(cmd.Config.OutputPath, r.GetID().String()+".json")
+func (cmd CreateCommand) outputRecord(r record.Record, path string) (string, error) {
+	if path == "" {
+		path = r.GetID().String() + ".json"
+	}
 
 	file, err := os.Create(path)
 	if err != nil {

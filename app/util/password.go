@@ -1,11 +1,19 @@
-package password_flow
+package util
 
 import (
 	"crypto/rand"
 	"math/big"
+
+	"github.com/binarysoupdev/go-extensions/errors"
 )
 
-func NewRandom(len int) string {
+const MAX_PASSWORD_LENGTH = 256
+
+func NewRandomPassword(len uint) (string, error) {
+	if len > MAX_PASSWORD_LENGTH {
+		return "", errors.Format("password cannot be greater than %d", MAX_PASSWORD_LENGTH)
+	}
+
 	password := make([]byte, len)
 
 	const START = 32 // SPACE
@@ -21,5 +29,5 @@ func NewRandom(len int) string {
 		password[i] = byte(num.Int64() + START)
 	}
 
-	return string(password)
+	return string(password), nil
 }

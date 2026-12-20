@@ -1,15 +1,11 @@
 package app
 
 import (
-	"pvault/app/config"
-	config_flow "pvault/app/flow/config"
-	"pvault/app/flow/prompt"
-	search_flow "pvault/app/flow/vault/search"
-	"pvault/vault"
+	"pvault/app/flags"
+	"pvault/app/util"
 
 	"github.com/binarysoupdev/go-commando/command"
 	"github.com/binarysoupdev/go-extensions/errors"
-	"github.com/binarysoupdev/go-extensions/json"
 	"github.com/binarysoupdev/got-style/style"
 	"github.com/google/uuid"
 )
@@ -17,26 +13,21 @@ import (
 type DeleteCommand struct {
 	command.CommandBase
 	command.FlagCommand
-	command.ConfigCommand[config.Config]
 
-	search search_flow.SearchFlow
+	vault  flags.VaultFlags
+	search flags.SearchFlags
 }
 
-func NewDeleteCommand(configLoader json.Loader[config.Config]) *DeleteCommand {
+func NewDeleteCommand() *DeleteCommand {
 	return &DeleteCommand{
-		CommandBase:   command.NewCommandBase("delete", "Delete a record from the vault"),
-		ConfigCommand: command.NewConfigCommand(configLoader),
+		CommandBase: command.NewCommandBase("delete", "Delete a record from the vault"),
 	}
 }
 
 func (cmd *DeleteCommand) Initialize() error {
-	err := config_flow.LoadConfig(&cmd.ConfigCommand)
-	if err != nil {
-		return err
-	}
-
 	cmd.InitFlagSet(cmd.Name, cmd.Description)
-	cmd.search = search_flow.NewSearchFlow(cmd.Flags)
+	cmd.vault = flags.NewVaultFlags(cmd.Flags)
+	cmd.search = flags.NewSearchFlags(cmd.Flags)
 
 	return nil
 }
@@ -54,7 +45,7 @@ func (cmd DeleteCommand) Run(args []string) error {
 }
 
 func (cmd DeleteCommand) deleteRecord() (uuid.UUID, error) {
-	v, err := vault.Open(cmd.Config.VaultPath)
+	v, err := cmd.vault.OpenLocal()
 	if err != nil {
 		return uuid.Nil, err
 	}
@@ -65,7 +56,7 @@ func (cmd DeleteCommand) deleteRecord() (uuid.UUID, error) {
 		return uuid.Nil, err
 	}
 
-	if prompt.Prompt("Confirm NAME: ") != name {
+	if util.Prompt("Confirm NAME: ") != name {
 		return uuid.Nil, errors.New("names do not match")
 	}
 

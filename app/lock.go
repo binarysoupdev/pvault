@@ -4,10 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
-	"pvault/app/config"
-	config_flow "pvault/app/flow/config"
-	"pvault/app/flow/prompt"
-	"pvault/vault"
+	"pvault/app/flags"
+	"pvault/app/util"
 	"pvault/vault/record"
 	"pvault/vault/record/types"
 
@@ -19,23 +17,20 @@ import (
 type LockCommand struct {
 	command.CommandBase
 	command.FlagCommand
-	command.ConfigCommand[config.Config]
+
+	vault flags.VaultFlags
 }
 
-func NewLockCommand(configLoader json.Loader[config.Config]) *LockCommand {
+func NewLockCommand() *LockCommand {
 	return &LockCommand{
-		CommandBase:   command.NewCommandBase("lock", "Lock a record in the vault"),
-		ConfigCommand: command.NewConfigCommand(configLoader),
+		CommandBase: command.NewCommandBase("lock", "Lock a record in the vault"),
 	}
 }
 
 func (cmd *LockCommand) Initialize() error {
-	err := config_flow.LoadConfig(&cmd.ConfigCommand)
-	if err != nil {
-		return err
-	}
-
 	cmd.InitFlagSet(cmd.Name, cmd.Description)
+	cmd.vault = flags.NewVaultFlags(cmd.Flags)
+
 	return nil
 }
 
@@ -77,7 +72,7 @@ func (cmd LockCommand) parseRecord(path string) (record.Record, error) {
 }
 
 func (cmd LockCommand) saveRecord(r record.Record) error {
-	v, err := vault.Open(cmd.Config.VaultPath)
+	v, err := cmd.vault.OpenLocal()
 	if err != nil {
 		return err
 	}
@@ -88,8 +83,8 @@ func (cmd LockCommand) saveRecord(r record.Record) error {
 	}
 	style.Success.Println("[=] Record Verified")
 
-	password := prompt.Password("Enter PASSWORD: ")
-	if prompt.Password("Verify PASSWORD: ") != password {
+	password := util.PromptPassword("Enter PASSWORD: ")
+	if util.PromptPassword("Verify PASSWORD: ") != password {
 		return errors.New("passwords do not match")
 	}
 
