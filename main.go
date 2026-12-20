@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"pvault/app/cmds"
+	"pvault/app"
 	"pvault/app/config"
 	"pvault/build"
 	"pvault/tools/clipboard"
@@ -45,16 +45,16 @@ func buildRunner() command.Runner {
 	qrcode := qrcode.Skip2Renderer{}
 
 	return command.NewRunner(
-		cmds.NewConfigCommand(configLoader),
-		cmds.NewVaultCommand(configLoader),
-		cmds.NewPasswordCommand(clipboard),
-		cmds.NewSearchCommand(configLoader),
-		cmds.NewCreateCommand(configLoader),
-		cmds.NewLockCommand(configLoader),
-		cmds.NewUnlockCommand(configLoader),
-		cmds.NewDeleteCommand(configLoader),
-		cmds.NewCopyCommand(configLoader, clipboard, qrcode),
-		cmds.NewHostCommand(configLoader),
+		app.NewConfigCommand(configLoader),
+		app.NewVaultCommand(configLoader),
+		app.NewPasswordCommand(clipboard),
+		app.NewSearchCommand(configLoader),
+		app.NewCreateCommand(configLoader),
+		app.NewLockCommand(configLoader),
+		app.NewUnlockCommand(configLoader),
+		app.NewDeleteCommand(configLoader),
+		app.NewCopyCommand(configLoader, clipboard, qrcode),
+		app.NewHostCommand(configLoader),
 	)
 }
 

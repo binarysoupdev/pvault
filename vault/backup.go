@@ -9,17 +9,11 @@ import (
 )
 
 func (v Vault) Backup(path string) error {
-	stat, err := os.Stat(path)
-	if err != nil {
-		return errors.Chain(err, "error reading backup directory")
+	if err := os.MkdirAll(path, 0755); err != nil {
+		return errors.Chain(err, "error creating backup directory")
 	}
 
-	if !stat.IsDir() {
-		return errors.Format("\"%s\" is not a directory", path)
-	}
-
-	err = v.backupFile(path, v.IndexPath())
-	if err != nil {
+	if err := v.backupFile(path, v.IndexPath()); err != nil {
 		return errors.Chain(err, "error backing index file")
 	}
 	errs := errors.Errors{}
