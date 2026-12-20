@@ -35,7 +35,7 @@ func (cmd *UnlockCommand) Initialize() error {
 }
 
 func (cmd UnlockCommand) Run(args []string) error {
-	out := cmd.Flags.String("out", "", "output path for the new record")
+	out := cmd.Flags.String("out", ".", "output path for the new record")
 	cmd.ParseFlags(args)
 
 	r, err := cmd.loadRecord()

@@ -52,7 +52,7 @@ func (cmd VaultCommand) initialize() error {
 	}
 	defer v.Close()
 
-	style.BoldCreate.Printf("[+] New Vault Initialized: %s\n", v.Path)
+	style.BoldCreate.Printf("[+] New Vault Initialized: \"%s\"\n", v.Path)
 	return nil
 }
 
@@ -80,7 +80,7 @@ func (cmd VaultCommand) status() error {
 	}
 	defer v.Close()
 
-	style.Success.Printf("Vault found at \"%s\"\n", v.Path)
+	style.Success.Printf("Loaded \"%s\"\n", v.Path)
 	fmt.Printf("[%d] records found\n", len(v.Map))
 
 	return nil

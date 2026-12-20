@@ -3,6 +3,7 @@ package app
 import (
 	json_std "encoding/json"
 	"os"
+	"path/filepath"
 	"pvault/app/flags"
 	"pvault/app/util"
 	"pvault/vault/record"
@@ -36,7 +37,7 @@ func (cmd *CreateCommand) Initialize() error {
 func (cmd CreateCommand) Run(args []string) error {
 	name := cmd.Flags.String("name", "", "name of the record")
 	pass := cmd.Flags.Uint("pass", 0, "populate the password field with a random n-len string")
-	out := cmd.Flags.String("out", "", "output path for the new record")
+	out := cmd.Flags.String("out", ".", "output path for the new record")
 	cmd.ParseFlags(args)
 
 	const MAX_PASS_LENGTH = 256
@@ -55,8 +56,8 @@ func (cmd CreateCommand) Run(args []string) error {
 	}
 	style.BoldCreate.Printf("[+] Created Record: %s\n", r.GetID().String())
 
-	path, err := cmd.outputRecord(r, *out)
-	if err != nil {
+	path := filepath.Join(*out, r.GetID().String()+".json")
+	if err := cmd.outputRecord(r, path); err != nil {
 		return err
 	}
 	style.Create.Printf("[+] %s\n", path)
@@ -85,16 +86,12 @@ func (cmd CreateCommand) saveRecord(r record.Record) error {
 	return v.SaveRecord(r, nil)
 }
 
-func (cmd CreateCommand) outputRecord(r record.Record, path string) (string, error) {
-	if path == "" {
-		path = r.GetID().String() + ".json"
-	}
-
+func (cmd CreateCommand) outputRecord(r record.Record, path string) error {
 	file, err := os.Create(path)
 	if err != nil {
-		return "", err
+		return err
 	}
 	defer file.Close()
 
-	return path, json_std.NewEncoder(file).Encode(r)
+	return json_std.NewEncoder(file).Encode(r)
 }
