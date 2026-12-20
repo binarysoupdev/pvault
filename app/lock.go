@@ -35,14 +35,14 @@ func (cmd *LockCommand) Initialize() error {
 }
 
 func (cmd LockCommand) Run(args []string) error {
-	path := cmd.Flags.String("path", "", "path to the record JSON")
+	in := cmd.Flags.String("in", "", "path to the record JSON")
 	cmd.ParseFlags(args)
 
-	if *path == "" {
-		return errors.New("\"path\" cannot be empty")
+	if *in == "" {
+		return errors.New("\"in\" cannot be empty")
 	}
 
-	r, err := cmd.parseRecord(*path)
+	r, err := cmd.parseRecord(*in)
 	if err != nil {
 		return fmt.Errorf("invalid source record: %s", err)
 	}
@@ -52,11 +52,11 @@ func (cmd LockCommand) Run(args []string) error {
 	}
 	style.BoldCreate.Printf("[+] Saved Record: %s\n", r.GetID().String())
 
-	if err = os.Remove(*path); err != nil {
+	if err = os.Remove(*in); err != nil {
 		return err
 	}
 
-	style.Delete.Printf("[-] %s\n", *path)
+	style.Delete.Printf("[-] %s\n", *in)
 	return nil
 }
 

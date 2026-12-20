@@ -37,9 +37,9 @@ func (d Decoder) Decode(password func() string) (Record, error) {
 func (d Decoder) selectRecordType(id uint16) (Record, error) {
 	switch id {
 	case types.LEGACY_RECORD:
-		return types.LegacyRecord{}, nil
+		return &types.LegacyRecord{}, nil
 	case types.PASSWORD_RECORD:
-		return types.PasswordRecord{}, nil
+		return &types.PasswordRecord{}, nil
 	default:
 		return nil, errors.Format("unknown record type %d", id)
 	}

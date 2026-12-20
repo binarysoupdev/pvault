@@ -1,6 +1,7 @@
 package vault
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"pvault/vault/index"
@@ -17,7 +18,10 @@ func (v Vault) SaveIndex() error {
 	}
 	defer file.Close()
 
-	return index.NewEncoder(file).Encode(v.Map)
+	if err := index.NewEncoder(file).Encode(v.Map); err != nil {
+		return fmt.Errorf("error encoding index: %s", err)
+	}
+	return nil
 }
 
 func (v *Vault) LoadIndex() error {
@@ -28,5 +32,8 @@ func (v *Vault) LoadIndex() error {
 	defer file.Close()
 
 	v.Map, err = index.NewDecoder(file).Decode()
+	if err != nil {
+		return fmt.Errorf("error decoding index: %s", err)
+	}
 	return err
 }

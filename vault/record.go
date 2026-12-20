@@ -72,8 +72,8 @@ func (v Vault) LoadRecord(name string, password record.PasswordFunc) (record.Rec
 
 	r, err := record.NewDecoder(file).Decode(password)
 	if err != nil {
-		v.Log.Printf("[x] save record failed for name \"%s\": %s\n", r.GetName(), err)
-		return nil, err
+		v.Log.Printf("[x] save record failed for name \"%s\": %s\n", name, err)
+		return nil, fmt.Errorf("error decoding record: %s", err)
 	}
 
 	v.Log.Printf("[=] loaded vault record %s with name \"%s\"\n", id.String(), name)

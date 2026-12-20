@@ -11,7 +11,7 @@ import (
 
 const ENCODING_RECORD_V1 = 2
 
-func (e *Encoder) EncodeRecordV1(r Record, password PasswordFunc) error {
+func (e *Encoder) EncodeRecordV1(r types.PasswordRecord, password PasswordFunc) error {
 	if password == nil {
 		return errors.New("password required but not provided")
 	}
@@ -28,7 +28,7 @@ func (e *Encoder) EncodeRecordV1(r Record, password PasswordFunc) error {
 	return e.flushBuffer()
 }
 
-func (d Decoder) DecodeRecordV1(password PasswordFunc) (Record, error) {
+func (d Decoder) DecodeRecordV1(password PasswordFunc) (*types.PasswordRecord, error) {
 	if password == nil {
 		return nil, errors.New("password required but not provided")
 	}
@@ -49,10 +49,6 @@ func (d Decoder) DecodeRecordV1(password PasswordFunc) (Record, error) {
 		return nil, err
 	}
 
-	return d.decodePasswordRecord(plaintext)
-}
-
-func (d Decoder) decodePasswordRecord(bytes []byte) (types.PasswordRecord, error) {
-	var r types.PasswordRecord
-	return r, json.Unmarshal(bytes, &r)
+	r := &types.PasswordRecord{}
+	return r, json.Unmarshal(plaintext, r)
 }

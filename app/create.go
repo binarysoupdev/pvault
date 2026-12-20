@@ -1,7 +1,7 @@
 package app
 
 import (
-	json_std "encoding/json"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"pvault/app/flags"
@@ -93,5 +93,8 @@ func (cmd CreateCommand) outputRecord(r record.Record, path string) error {
 	}
 	defer file.Close()
 
-	return json_std.NewEncoder(file).Encode(r)
+	e := json.NewEncoder(file)
+	e.SetIndent("", "    ")
+
+	return e.Encode(r)
 }

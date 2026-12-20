@@ -93,9 +93,9 @@ func (cmd CopyCommand) loadRecord() (types.PasswordRecord, error) {
 	}
 
 	switch v := r.(type) {
-	case types.PasswordRecord:
-		return v, nil
-	case types.LegacyRecord:
+	case *types.PasswordRecord:
+		return *v, nil
+	case *types.LegacyRecord:
 		return v.Upgrade(), nil
 	default:
 		return types.PasswordRecord{}, errors.New("unsupported record type")

@@ -36,9 +36,9 @@ func (e *Encoder) selectEncoder(_ Record) (uint16, encoderFunc) {
 
 func (Encoder) selectRecordType(r Record) (uint16, error) {
 	switch r.(type) {
-	case types.LegacyRecord:
+	case types.LegacyRecord, *types.LegacyRecord:
 		return types.LEGACY_RECORD, nil
-	case types.PasswordRecord:
+	case types.PasswordRecord, *types.PasswordRecord:
 		return types.PASSWORD_RECORD, nil
 	default:
 		return 0, errors.New("unsupported record type")

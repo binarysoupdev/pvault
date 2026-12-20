@@ -37,46 +37,45 @@ func (e *Encoder) EncodeLegacyV1(r types.LegacyRecord, password PasswordFunc) er
 	return e.flushBuffer()
 }
 
-func (d Decoder) DecodeLegacyV1(password PasswordFunc) (types.LegacyRecord, error) {
-	var r types.LegacyRecord
+func (d Decoder) DecodeLegacyV1(password PasswordFunc) (*types.LegacyRecord, error) {
+	r := &types.LegacyRecord{}
 
 	if password == nil {
-		return r, errors.New("password required but not provided")
+		return nil, errors.New("password required but not provided")
 	}
 
 	length := make([]byte, 2)
 	if _, err := io.ReadFull(d.reader, length); err != nil {
-		return r, err
+		return nil, err
 	}
 
 	id := make([]byte, 16)
 	if _, err := io.ReadFull(d.reader, id); err != nil {
-		return r, err
+		return nil, err
 	}
 	r.ID = uuid.UUID(id)
 
 	name := make([]byte, int(binary.BigEndian.Uint16(length)))
 	if _, err := io.ReadFull(d.reader, name); err != nil {
-		return r, err
+		return nil, err
 	}
 	r.Name = string(name)
 
 	salt := make([]byte, crypt.SALT_SIZE)
 	if _, err := io.ReadFull(d.reader, salt); err != nil {
-		return r, err
+		return nil, err
 	}
 	crypt := crypt.LoadFromPassword(password(), salt)
 
 	ciphertext, err := io.ReadAll(d.reader)
 	if err != nil {
-		return r, err
+		return nil, err
 	}
 
 	plaintext, err := crypt.Decrypt(ciphertext)
 	if err != nil {
-		return r, err
+		return nil, err
 	}
 
-	err = json.Unmarshal(plaintext, &r)
-	return r, err
+	return r, json.Unmarshal(plaintext, r)
 }

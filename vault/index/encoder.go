@@ -1,6 +1,7 @@
 package index
 
 import (
+	"bytes"
 	"encoding/binary"
 	"io"
 )
@@ -9,25 +10,28 @@ type encoderFunc func(idx IndexMap) error
 
 type Encoder struct {
 	writer io.Writer
+	buffer bytes.Buffer
 }
 
-func NewEncoder(w io.Writer) Encoder {
-	return Encoder{writer: w}
+func NewEncoder(w io.Writer) *Encoder {
+	return &Encoder{writer: w}
 }
 
-func (e Encoder) Encode(idx IndexMap) error {
+func (e *Encoder) Encode(idx IndexMap) error {
 	id, encode := e.selectEncoder()
 
-	header := make([]byte, 2)
-	binary.BigEndian.PutUint16(header, id)
+	bytes := make([]byte, 2)
+	binary.BigEndian.PutUint16(bytes, id)
 
-	if _, err := e.writer.Write(header); err != nil {
-		return err
-	}
-
+	e.buffer.Write(bytes)
 	return encode(idx)
 }
 
-func (e Encoder) selectEncoder() (uint16, encoderFunc) {
+func (e *Encoder) selectEncoder() (uint16, encoderFunc) {
 	return ENCODING_INDEX_MAP_V1, e.EncodeIndexMapV1
+}
+
+func (e *Encoder) flushBuffer() error {
+	_, err := e.buffer.WriteTo(e.writer)
+	return err
 }

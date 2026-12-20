@@ -1,8 +1,10 @@
 package app
 
 import (
-	json_std "encoding/json"
+	"encoding/json"
+	"fmt"
 	"os"
+	"path/filepath"
 	"pvault/app/flags"
 	"pvault/app/util"
 	"pvault/vault/record"
@@ -44,9 +46,9 @@ func (cmd UnlockCommand) Run(args []string) error {
 	}
 	style.BoldInfo.Printf("[=] Loaded Record: %s\n", r.GetID().String())
 
-	path, err := cmd.outputRecord(r, *out)
-	if err != nil {
-		return err
+	path := filepath.Join(*out, r.GetID().String()+".json")
+	if err := cmd.outputRecord(r, path); err != nil {
+		return fmt.Errorf("error saving output record: %s", err)
 	}
 	style.Create.Printf("[+] %s\n", path)
 
@@ -70,24 +72,23 @@ func (cmd UnlockCommand) loadRecord() (record.Record, error) {
 		return nil, err
 	}
 
-	if v, ok := r.(types.LegacyRecord); ok {
+	if v, ok := r.(*types.LegacyRecord); ok {
 		return v.Upgrade(), nil
 	}
 	return r, nil
 }
 
-func (cmd UnlockCommand) outputRecord(r record.Record, path string) (string, error) {
-	if path == "" {
-		path = r.GetID().String() + ".json"
-	}
-
+func (cmd UnlockCommand) outputRecord(r record.Record, path string) error {
 	file, err := os.Create(path)
 	if err != nil {
-		return "", err
+		return err
 	}
 	defer file.Close()
 
-	return path, json_std.NewEncoder(file).Encode(r)
+	e := json.NewEncoder(file)
+	e.SetIndent("", "    ")
+
+	return e.Encode(r)
 }
 
 func (cmd UnlockCommand) promptPassword() string {

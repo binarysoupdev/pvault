@@ -10,40 +10,34 @@ import (
 
 const ENCODING_INDEX_MAP_V1 = 1
 
-func (e Encoder) EncodeIndexMapV1(idx IndexMap) error {
-	header := make([]byte, 2)
-	binary.BigEndian.PutUint16(header, uint16(len(idx)))
-
-	if _, err := e.writer.Write(header); err != nil {
-		return err
-	}
+func (e *Encoder) EncodeIndexMapV1(idx IndexMap) error {
+	bytes := make([]byte, 2)
+	binary.BigEndian.PutUint16(bytes, uint16(len(idx)))
+	e.buffer.Write(bytes)
 
 	for name, id := range idx {
-		entry := make([]byte, 0, 2+16+len(name))
-		binary.BigEndian.PutUint16(entry, uint16(len(id)+len(name)))
+		bytes := make([]byte, 2)
+		binary.BigEndian.PutUint16(bytes, uint16(16+len(name)))
 
-		entry = append(entry, id[:]...)
-		entry = append(entry, []byte(name)...)
-
-		if _, err := e.writer.Write(entry); err != nil {
-			return err
-		}
+		e.buffer.Write(bytes)
+		e.buffer.Write(id[:])
+		e.buffer.Write([]byte(name))
 	}
-	return nil
+
+	return e.flushBuffer()
 }
 
 func (d Decoder) DecodeIndexMapV1() (IndexMap, error) {
-	header := make([]byte, 2)
-	if _, err := io.ReadFull(d.reader, header); err != nil {
+	entryCount := make([]byte, 2)
+	if _, err := io.ReadFull(d.reader, entryCount); err != nil {
 		return nil, err
 	}
 
-	entryCount := binary.BigEndian.Uint16(header)
 	idx := IndexMap{}
 
-	for i := range entryCount {
+	for i := range binary.BigEndian.Uint16(entryCount) {
 		length := make([]byte, 2)
-		if _, err := io.ReadFull(d.reader, header); err != nil {
+		if _, err := io.ReadFull(d.reader, length); err != nil {
 			return nil, err
 		}
 
