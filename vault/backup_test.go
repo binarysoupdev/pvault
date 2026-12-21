@@ -23,6 +23,7 @@ func TestBackupWherePathNotFoundReturnsError(t *testing.T) {
 }
 
 func TestBackupBacksUpFilesAndIgnoreMissingFiles(t *testing.T) {
+	//-- arrange
 	v, _ := vault.InitializeNew(filepath.Join(t.TempDir(), "vault"))
 	defer v.Close()
 
