@@ -7,13 +7,12 @@ import (
 const LEGACY_RECORD = 1
 
 type LegacyRecord struct {
-	ID   uuid.UUID
-	Name string
-
-	Password      string   `json:"password"`
-	Username      string   `json:"username"`
-	URL           string   `json:"url"`
-	RecoveryCodes []string `json:"recovery_codes"`
+	ID            uuid.UUID `json:"id"`
+	Name          string    `json:"name"`
+	Password      string    `json:"password"`
+	Username      string    `json:"username"`
+	URL           string    `json:"url"`
+	RecoveryCodes []string  `json:"recovery_codes"`
 }
 
 func (r LegacyRecord) GetID() uuid.UUID {

@@ -16,11 +16,9 @@ type PasswordRecord struct {
 
 func NewPasswordRecord(name string) PasswordRecord {
 	return PasswordRecord{
-		ID:       uuid.New(),
-		Name:     name,
-		Username: "",
-		Password: "",
-		Other:    map[string]interface{}{},
+		ID:    uuid.New(),
+		Name:  name,
+		Other: map[string]interface{}{},
 	}
 }
 
