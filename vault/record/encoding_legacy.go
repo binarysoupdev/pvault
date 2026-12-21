@@ -11,9 +11,9 @@ import (
 	"github.com/google/uuid"
 )
 
-const ENCODING_LEGACY_V1 = 1
+const ENCODING_LEGACY = 1
 
-func (e *Encoder) EncodeLegacyV1(r types.LegacyRecord, password PasswordFunc) error {
+func (e *Encoder) EncodeLegacy(r types.LegacyRecord, password PasswordFunc) error {
 	if password == nil {
 		return errors.New("password required but not provided")
 	}
@@ -37,7 +37,7 @@ func (e *Encoder) EncodeLegacyV1(r types.LegacyRecord, password PasswordFunc) er
 	return e.flushBuffer()
 }
 
-func (d Decoder) DecodeLegacyV1(password PasswordFunc) (*types.LegacyRecord, error) {
+func (d Decoder) DecodeLegacy(password PasswordFunc) (*types.LegacyRecord, error) {
 	r := &types.LegacyRecord{}
 
 	if password == nil {

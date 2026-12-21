@@ -23,8 +23,8 @@ func (d Decoder) Decode(password func() string) (Record, error) {
 	}
 
 	switch binary.BigEndian.Uint16(id) {
-	case ENCODING_LEGACY_V1:
-		return d.DecodeLegacyV1(password)
+	case ENCODING_LEGACY:
+		return d.DecodeLegacy(password)
 	case ENCODING_RECORD_V1:
 		return d.DecodeRecordV1(password)
 	case ENCODING_RECORD_V2:

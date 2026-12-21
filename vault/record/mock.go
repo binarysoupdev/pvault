@@ -7,19 +7,6 @@ import (
 type Mock struct {
 	ID   uuid.UUID `json:"id"`
 	Name string    `json:"name"`
-
-	Version int
-}
-
-func NewMock(name string) Mock {
-	return Mock{
-		ID:   uuid.New(),
-		Name: name,
-	}
-}
-
-func (m Mock) GetType() int {
-	return m.Version
 }
 
 func (m Mock) GetID() uuid.UUID {

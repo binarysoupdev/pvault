@@ -8,7 +8,7 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestUpgradeReturnsUpgradedRecord(t *testing.T) {
+func TestLegacyRecordUpgrade(t *testing.T) {
 	//-- arrange
 	r := types.LegacyRecord{
 		Password:      "password",
