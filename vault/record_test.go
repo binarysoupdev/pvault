@@ -4,34 +4,31 @@ import (
 	"fmt"
 	"os"
 	"pvault/vault"
-	"pvault/vault/database"
 	"pvault/vault/index"
 	"pvault/vault/record"
-	record_v1 "pvault/vault/record/record/legacy/v1"
-	record_v2 "pvault/vault/record/record/v2"
+	"pvault/vault/record/types"
 	"testing"
 
-	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
-func TestValidateRecordReturnsErrorWhenRecordInvalid(t *testing.T) {
+func TestValidateRecordWhereRecordInvalidReturnsError(t *testing.T) {
 	//-- act
-	res := vault.Vault{}.ValidateRecord(&record.Mock{})
+	res := vault.Vault{}.ValidateRecord(nil)
 
 	//-- assert
-	assert.ErrorContains(t, res, "id cannot be nil")
+	assert.ErrorContains(t, res, "invalid record")
 }
 
-func TestValidateRecordReturnsErrorWhenNameAlreadyExistsForAnotherRecord(t *testing.T) {
+func TestValidateRecordWhereNameAlreadyExistsForAnotherRecordReturnsError(t *testing.T) {
 	//-- arrange
-	RECORD := record.NewMock("name")
+	RECORD := types.NewPasswordRecord("name")
 
 	v := vault.Vault{
 		Map: index.IndexMap{
-			RECORD.Name: uuid.New(),
+			RECORD.Name: uuid.Nil,
 		},
 	}
 
@@ -42,9 +39,9 @@ func TestValidateRecordReturnsErrorWhenNameAlreadyExistsForAnotherRecord(t *test
 	assert.ErrorContains(t, res, fmt.Sprintf("name \"%s\" already exists for a different record", RECORD.Name))
 }
 
-func TestValidateRecordReturnsNoErrorWhenNameExistsForSameRecord(t *testing.T) {
+func TestValidateRecordWhereNameExistsForSameRecordIsValid(t *testing.T) {
 	//-- arrange
-	RECORD := record.NewMock("name")
+	RECORD := types.NewPasswordRecord("name")
 
 	v := vault.Vault{
 		Map: index.IndexMap{
@@ -59,227 +56,180 @@ func TestValidateRecordReturnsNoErrorWhenNameExistsForSameRecord(t *testing.T) {
 	require.NoError(t, res)
 }
 
-func TestSaveRecordReturnsErrorWhenRecordInvalid(t *testing.T) {
+func TestSaveRecordWhereRecordInvalidReturnsError(t *testing.T) {
 	//-- act
-	res := vault.Vault{}.SaveRecord(&record.Mock{}, "")
+	res := vault.Vault{}.SaveRecord(nil, nil)
 
 	//-- assert
-	assert.ErrorContains(t, res, "error validating record")
+	assert.ErrorContains(t, res, "invalid record")
 }
 
-func TestSaveRecordReturnsErrorWhenDatabaseSaveRecordReturnsError(t *testing.T) {
+func TestSaveRecordWithInvalidVaultPathReturnsError(t *testing.T) {
 	//-- arrange
-	v := vault.Vault{
-		Path: t.TempDir(),
-		DatabaseEncoder: &database.EncoderMock{
-			EncodeRecordError: errors.New(""),
-		},
-	}
+	RECORD := types.NewPasswordRecord("name")
+	v := vault.New("invalid")
 
 	//-- act
-	res := v.SaveRecord(record.NewMock("name"), "")
+	res := v.SaveRecord(RECORD, nil)
 
 	//-- assert
-	assert.ErrorContains(t, res, "error saving record")
+	assert.ErrorIs(t, res, os.ErrNotExist)
 }
 
-func TestSaveRecordReturnsErrorWhenSaveIndexReturnsError(t *testing.T) {
+func TestSaveRecordWithUnsupportedRecordTypeReturnsError(t *testing.T) {
 	//-- arrange
-	v := vault.Vault{
-		Path: t.TempDir(),
-		Map:  index.IndexMap{},
-		DatabaseEncoder: &database.EncoderMock{
-			EncodeIndexError: errors.New(""),
-		},
-	}
+	v := vault.New(t.TempDir())
 
 	//-- act
-	res := v.SaveRecord(record.NewMock("name"), "")
+	res := v.SaveRecord(types.Mock{}, nil)
 
 	//-- assert
-	assert.ErrorContains(t, res, "error saving index map")
+	assert.ErrorContains(t, res, "error encoding record")
 }
 
-func TestSaveRecordReturnsNoErrorWithNewIdAndNewName(t *testing.T) {
+func TestSaveRecordWithNewIdAndNewName(t *testing.T) {
 	//-- arrange
-	RECORD := record.NewMock("name")
-	mock := &database.EncoderMock{}
-
-	v := vault.Vault{
-		Path:            t.TempDir(),
-		DatabaseEncoder: mock,
-		Map:             index.IndexMap{},
-	}
+	RECORD := types.NewPasswordRecord("name")
+	v := vault.New(t.TempDir())
 
 	//-- act
-	res := v.SaveRecord(RECORD, "")
+	res := v.SaveRecord(RECORD, nil)
 
 	//-- assert
 	require.NoError(t, res)
-	assert.Equal(t, RECORD, mock.Record)
-
 	assert.Contains(t, v.Map, RECORD.Name)
+
+	assert.FileExists(t, v.RecordPath(RECORD.ID))
+	assert.FileExists(t, v.IndexPath())
 }
 
-func TestSaveRecordReturnsNoErrorWithExistingIDAndNewName(t *testing.T) {
+func TestSaveRecordWithExistingIDAndNewName(t *testing.T) {
 	//-- arrange
-	RECORD := record.NewMock("name")
-	mock := &database.EncoderMock{}
+	RECORD := types.NewPasswordRecord("name")
 
-	v := vault.Vault{
-		Path:            t.TempDir(),
-		DatabaseEncoder: mock,
-		Map: index.IndexMap{
-			RECORD.Name: RECORD.ID,
-		},
+	v := vault.New(t.TempDir())
+	v.Map = index.IndexMap{
+		RECORD.Name + "x": RECORD.ID,
 	}
-	RECORD.Name += "x"
 
 	//-- act
-	res := v.SaveRecord(RECORD, "")
+	res := v.SaveRecord(RECORD, nil)
 
 	//-- assert
 	require.NoError(t, res)
-	assert.Equal(t, RECORD, mock.Record)
-
 	assert.Contains(t, v.Map, RECORD.Name)
 	assert.Len(t, v.Map, 1)
+
+	assert.FileExists(t, v.RecordPath(RECORD.ID))
+	assert.FileExists(t, v.IndexPath())
 }
 
-func TestSaveRecordReturnsErrorWithNewIDAndExistingName(t *testing.T) {
+func TestSaveRecordWithNewIDAndExistingNameReturnsError(t *testing.T) {
 	//-- arrange
-	RECORD := record.NewMock("name")
+	RECORD := types.NewPasswordRecord("name")
 
-	v := vault.Vault{
-		Path:            t.TempDir(),
-		DatabaseEncoder: &database.EncoderMock{},
-		Map: index.IndexMap{
-			RECORD.Name: uuid.New(),
-		},
+	v := vault.New(t.TempDir())
+	v.Map = index.IndexMap{
+		RECORD.Name: uuid.Nil,
 	}
 
 	//-- act
-	res := v.SaveRecord(RECORD, "")
+	res := v.SaveRecord(RECORD, nil)
 
 	//-- assert
-	assert.ErrorContains(t, res, "error validating record")
+	assert.ErrorContains(t, res, "invalid record")
 }
 
-func TestSaveRecordReturnsNoErrorWithExistingIDAndExistingName(t *testing.T) {
+func TestSaveRecordReturnsWithExistingIDAndExistingName(t *testing.T) {
 	//-- arrange
-	RECORD := record.NewMock("name")
-	mock := &database.EncoderMock{}
+	RECORD := types.NewPasswordRecord("name")
 
-	v := vault.Vault{
-		Path:            t.TempDir(),
-		DatabaseEncoder: mock,
-		Map: index.IndexMap{
-			RECORD.Name: RECORD.ID,
-		},
+	v := vault.New(t.TempDir())
+	v.Map = index.IndexMap{
+		RECORD.Name: RECORD.ID,
 	}
 
 	//-- act
-	res := v.SaveRecord(RECORD, "")
+	res := v.SaveRecord(RECORD, nil)
 
 	//-- assert
 	require.NoError(t, res)
-	assert.Equal(t, RECORD, mock.Record)
-
 	assert.Contains(t, v.Map, RECORD.Name)
 	assert.Len(t, v.Map, 1)
+
+	assert.FileExists(t, v.RecordPath(RECORD.ID))
+	assert.FileExists(t, v.IndexPath())
 }
 
-func TestLoadRecordReturnsErrorWhenNameNotFound(t *testing.T) {
+func TestLoadRecordWhereNameNotFoundReturnsError(t *testing.T) {
 	//-- arrange
-	RECORD := record.NewMock("name")
+	RECORD := types.NewPasswordRecord("name")
 
 	//-- act
-	_, res := vault.Vault{}.LoadRecord(RECORD.Name, "")
+	_, res := vault.Vault{}.LoadRecord(RECORD.Name, nil)
 
 	//-- assert
 	assert.ErrorContains(t, res, fmt.Sprintf("name \"%s\" not found", RECORD.Name))
 }
 
-func TestLoadRecordReturnsErrorWhenDatabaseLoadRecordReturnsError(t *testing.T) {
+func TestLoadRecordWhereRecordFileNotFoundReturnsError(t *testing.T) {
 	//-- arrange
-	RECORD := record.NewMock("name")
-	mock := &database.EncoderMock{
-		DecodeRecordError: errors.New(""),
-	}
+	RECORD := types.NewPasswordRecord("name")
 
-	v := vault.Vault{
-		Path:            t.TempDir(),
-		DatabaseEncoder: mock,
-		Map: index.IndexMap{
-			RECORD.Name: RECORD.ID,
-		},
+	v := vault.New(t.TempDir())
+	v.Map = index.IndexMap{
+		RECORD.Name: RECORD.ID,
 	}
-	require.NoError(t, os.WriteFile(mock.RecordPath(v.Path, RECORD.ID), []byte{}, 0666))
 
 	//-- act
-	_, res := v.LoadRecord(RECORD.Name, "")
+	_, res := v.LoadRecord(RECORD.Name, nil)
 
 	//-- assert
-	assert.ErrorContains(t, res, "error loading record")
+	assert.ErrorIs(t, res, os.ErrNotExist)
 }
 
-func TestLoadRecordReturnsV1RecordAndNoError(t *testing.T) {
+func TestLoadRecordWithInvalidRecordFileReturnsError(t *testing.T) {
 	//-- arrange
-	RECORD := record_v1.Record{
-		ID:   uuid.New(),
-		Name: "name",
-	}
-	mock := &database.EncoderMock{
-		Record: RECORD,
+	RECORD := types.NewPasswordRecord("name")
+
+	v := vault.New(t.TempDir())
+	v.Map = index.IndexMap{
+		RECORD.Name: RECORD.ID,
 	}
 
-	v := vault.Vault{
-		Path:            t.TempDir(),
-		DatabaseEncoder: mock,
-		Map: index.IndexMap{
-			RECORD.Name: RECORD.ID,
-		},
-	}
-	require.NoError(t, os.WriteFile(mock.RecordPath(v.Path, RECORD.ID), []byte{}, 0666))
+	os.WriteFile(v.RecordPath(RECORD.ID), []byte{}, 0666)
 
 	//-- act
-	res, err := v.LoadRecord(RECORD.Name, "")
+	_, res := v.LoadRecord(RECORD.Name, nil)
 
 	//-- assert
-	require.NoError(t, err)
-	assert.Equal(t, RECORD, res)
+	assert.ErrorContains(t, res, "error decoding record")
 }
 
-func TestLoadRecordReturnsV2RecordAndNoError(t *testing.T) {
+func TestLoadRecordReturnsRecord(t *testing.T) {
 	//-- arrange
-	RECORD := record_v2.Record{
-		ID:   uuid.New(),
-		Name: "name",
-	}
-	mock := &database.EncoderMock{
-		Record: RECORD,
+	RECORD := types.NewPasswordRecord("name")
+
+	v := vault.New(t.TempDir())
+	v.Map = index.IndexMap{
+		RECORD.Name: RECORD.ID,
 	}
 
-	v := vault.Vault{
-		Path:            t.TempDir(),
-		DatabaseEncoder: mock,
-		Map: index.IndexMap{
-			RECORD.Name: RECORD.ID,
-		},
-	}
-	require.NoError(t, os.WriteFile(mock.RecordPath(v.Path, RECORD.ID), []byte{}, 0666))
+	file, _ := os.Create(v.RecordPath(RECORD.ID))
+	record.NewEncoder(file).Encode(RECORD, nil)
+	file.Close()
 
 	//-- act
-	res, err := v.LoadRecord(RECORD.Name, "")
+	res, err := v.LoadRecord(RECORD.Name, nil)
 
 	//-- assert
 	require.NoError(t, err)
-	assert.Equal(t, RECORD, res)
+	assert.Equal(t, &RECORD, res)
 }
 
-func TestDeleteRecordReturnsErrorWhenNameNotFound(t *testing.T) {
+func TestDeleteRecordWhereNameNotFoundReturnsError(t *testing.T) {
 	//-- arrange
-	RECORD := record.NewMock("name")
+	RECORD := types.NewPasswordRecord("name")
 
 	//-- act
 	_, res := vault.Vault{}.DeleteRecord(RECORD.Name)
@@ -288,16 +238,13 @@ func TestDeleteRecordReturnsErrorWhenNameNotFound(t *testing.T) {
 	assert.ErrorContains(t, res, fmt.Sprintf("name \"%s\" not found", RECORD.Name))
 }
 
-func TestDeleteRecordReturnsErrorWhenDatabaseDeleteRecordReturnsError(t *testing.T) {
+func TestDeleteRecordWhereRecordFileNotFoundReturnsError(t *testing.T) {
 	//-- arrange
-	RECORD := record.NewMock("name")
+	RECORD := types.NewPasswordRecord("name")
 
-	v := vault.Vault{
-		Path:            t.TempDir(),
-		DatabaseEncoder: &database.EncoderMock{},
-		Map: index.IndexMap{
-			RECORD.Name: RECORD.ID,
-		},
+	v := vault.New("invalid")
+	v.Map = index.IndexMap{
+		RECORD.Name: RECORD.ID,
 	}
 
 	//-- act
@@ -307,42 +254,16 @@ func TestDeleteRecordReturnsErrorWhenDatabaseDeleteRecordReturnsError(t *testing
 	assert.ErrorContains(t, res, "error deleting record")
 }
 
-func TestDeleteRecordReturnsErrorWhenSaveIndexReturnsError(t *testing.T) {
+func TestDeleteRecordDeletesRecordAndReturnsID(t *testing.T) {
 	//-- arrange
-	RECORD := record.NewMock("name")
-	mock := &database.EncoderMock{
-		EncodeIndexError: errors.New(""),
+	RECORD := types.NewPasswordRecord("name")
+
+	v := vault.New(t.TempDir())
+	v.Map = index.IndexMap{
+		RECORD.Name: RECORD.ID,
 	}
 
-	v := vault.Vault{
-		Path:            t.TempDir(),
-		DatabaseEncoder: mock,
-		Map: index.IndexMap{
-			RECORD.Name: RECORD.ID,
-		},
-	}
-	require.NoError(t, os.WriteFile(mock.RecordPath(v.Path, RECORD.ID), []byte{}, 0666))
-
-	//-- act
-	_, res := v.DeleteRecord(RECORD.Name)
-
-	//-- assert
-	assert.ErrorContains(t, res, "error saving index map")
-}
-
-func TestDeleteRecordReturnsIDAndNoErrorAndDeletesRecord(t *testing.T) {
-	//-- arrange
-	RECORD := record.NewMock("name")
-	mock := &database.EncoderMock{}
-
-	v := vault.Vault{
-		Path:            t.TempDir(),
-		DatabaseEncoder: mock,
-		Map: index.IndexMap{
-			RECORD.Name: RECORD.ID,
-		},
-	}
-	require.NoError(t, os.WriteFile(mock.RecordPath(v.Path, RECORD.ID), []byte{}, 0666))
+	os.WriteFile(v.RecordPath(RECORD.ID), []byte{}, 0666)
 
 	//-- act
 	id, err := v.DeleteRecord(RECORD.Name)
@@ -352,5 +273,5 @@ func TestDeleteRecordReturnsIDAndNoErrorAndDeletesRecord(t *testing.T) {
 	assert.Equal(t, RECORD.ID, id)
 
 	assert.Empty(t, v.Map)
-	assert.NoFileExists(t, mock.RecordPath(v.Path, RECORD.ID))
+	assert.NoFileExists(t, v.RecordPath(RECORD.ID))
 }

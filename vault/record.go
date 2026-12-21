@@ -17,12 +17,12 @@ func (v Vault) RecordPath(id uuid.UUID) string {
 func (v Vault) ValidateRecord(r record.Record) error {
 	err := record.Validate(r)
 	if err != nil {
-		return err
+		return fmt.Errorf("invalid record: %s", err)
 	}
 
 	existingId, ok := v.Map[r.GetName()]
 	if ok && existingId != r.GetID() {
-		return errors.Format("name \"%s\" already exists for a different record", r.GetName())
+		return fmt.Errorf("invalid record: name \"%s\" already exists for a different record", r.GetName())
 	}
 
 	return nil
@@ -88,7 +88,7 @@ func (v Vault) DeleteRecord(name string) (uuid.UUID, error) {
 
 	if err := os.Remove(v.RecordPath(id)); err != nil {
 		v.Log.Printf("[x] delete record failed for name \"%s\": %s\n", name, err)
-		return uuid.Nil, err
+		return uuid.Nil, fmt.Errorf("error deleting record: %s", err)
 	}
 
 	delete(v.Map, name)

@@ -42,7 +42,7 @@ func TestVaultSaveIndexWithInvalidPathReturnsError(t *testing.T) {
 	res := v.SaveIndex()
 
 	//-- assert
-	assert.ErrorContains(t, res, "no such file")
+	assert.ErrorIs(t, res, os.ErrNotExist)
 }
 
 //TODO: TestVaultSaveIndexWithNilIndexReturnsError
@@ -55,7 +55,7 @@ func TestVaultLoadIndexWithInvalidPathReturnsError(t *testing.T) {
 	res := v.LoadIndex()
 
 	//-- assert
-	assert.ErrorContains(t, res, "no such file")
+	assert.ErrorIs(t, res, os.ErrNotExist)
 }
 
 func TestVaultLoadIndexWithInvalidIndexFileReturnsError(t *testing.T) {

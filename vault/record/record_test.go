@@ -2,6 +2,7 @@ package record_test
 
 import (
 	"pvault/vault/record"
+	"pvault/vault/record/types"
 	"testing"
 
 	"github.com/google/uuid"
@@ -11,10 +12,7 @@ import (
 
 func TestValidateRecordValid(t *testing.T) {
 	//-- arrange
-	r := &record.Mock{
-		ID:   uuid.New(),
-		Name: "name",
-	}
+	r := types.NewPasswordRecord("name")
 
 	//-- act
 	res := record.Validate(r)
@@ -23,11 +21,19 @@ func TestValidateRecordValid(t *testing.T) {
 	require.NoError(t, res)
 }
 
-func TestValidateRecordInvalidReturnsError(t *testing.T) {
+func TestValidateRecordWithNilRecordReturnsError(t *testing.T) {
+	//-- act
+	res := record.Validate(nil)
+
+	//-- assert
+	assert.ErrorContains(t, res, "record is nil")
+}
+
+func TestValidateRecordWithNilIdReturnsError(t *testing.T) {
 	//-- arrange
-	r := &record.Mock{
+	r := types.PasswordRecord{
 		ID:   uuid.Nil,
-		Name: "",
+		Name: "name",
 	}
 
 	//-- act
@@ -35,5 +41,18 @@ func TestValidateRecordInvalidReturnsError(t *testing.T) {
 
 	//-- assert
 	assert.ErrorContains(t, res, "id cannot be nil (all zeroes)")
+}
+
+func TestValidateRecordWithEmptyNameReturnsError(t *testing.T) {
+	//-- arrange
+	r := types.PasswordRecord{
+		ID:   uuid.New(),
+		Name: "",
+	}
+
+	//-- act
+	res := record.Validate(r)
+
+	//-- assert
 	assert.ErrorContains(t, res, "name cannot be empty")
 }

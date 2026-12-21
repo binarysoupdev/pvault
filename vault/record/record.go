@@ -1,7 +1,8 @@
 package record
 
 import (
-	"github.com/binarysoupdev/go-extensions/errors"
+	"errors"
+
 	"github.com/google/uuid"
 )
 
@@ -11,15 +12,17 @@ type Record interface {
 }
 
 func Validate(r Record) error {
-	errs := errors.Errors{}
+	if r == nil {
+		return errors.New("record is nil")
+	}
 
 	if r.GetID() == uuid.Nil {
-		errs.AddNew("id cannot be nil (all zeroes)")
+		return errors.New("id cannot be nil (all zeroes)")
 	}
 
 	if r.GetName() == "" {
-		errs.AddNew("name cannot be empty")
+		return errors.New("name cannot be empty")
 	}
 
-	return errs.Collapse(", ")
+	return nil
 }
