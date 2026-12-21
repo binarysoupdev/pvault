@@ -1,10 +1,8 @@
 package vault_test
 
 import (
-	"errors"
 	"os"
 	"pvault/vault"
-	"pvault/vault/database"
 	"pvault/vault/index"
 	"testing"
 
@@ -13,77 +11,61 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestVaultSaveIndexReturnsErrorWhenDatabaseSaveIndexReturnsError(t *testing.T) {
+func TestVaultSaveLoadIndex(t *testing.T) {
 	//-- arrange
-	v := vault.Vault{
-		Path: t.TempDir(),
-		DatabaseEncoder: &database.EncoderMock{
-			EncodeIndexError: errors.New(""),
-		},
+	v := vault.New(t.TempDir())
+	MAP := index.IndexMap{
+		"name": uuid.New(),
+	}
+
+	//-- act
+	v.Map = MAP
+	err := v.SaveIndex()
+	require.NoError(t, err)
+
+	v.Map = nil
+	err = v.LoadIndex()
+	require.NoError(t, err)
+
+	//-- assert
+	assert.Equal(t, MAP, v.Map)
+}
+
+func TestVaultSaveIndexWithInvalidPathReturnsError(t *testing.T) {
+	//-- arrange
+	v := vault.New("invalid")
+	v.Map = index.IndexMap{
+		"name": uuid.New(),
 	}
 
 	//-- act
 	res := v.SaveIndex()
 
 	//-- assert
-	assert.ErrorContains(t, res, "error saving index map")
+	assert.ErrorContains(t, res, "no such file")
 }
 
-func TestVaultSaveIndexReturnsNoErrorAndSavesIndexMap(t *testing.T) {
+//TODO: TestVaultSaveIndexWithNilIndexReturnsError
+
+func TestVaultLoadIndexWithInvalidPathReturnsError(t *testing.T) {
 	//-- arrange
-	mock := &database.EncoderMock{}
-
-	v := vault.Vault{
-		Path:            t.TempDir(),
-		DatabaseEncoder: mock,
-		Map: index.IndexMap{
-			"name": uuid.New(),
-		},
-	}
-
-	//-- act
-	res := v.SaveIndex()
-
-	//-- assert
-	require.NoError(t, res)
-	assert.FileExists(t, v.IndexPath())
-	assert.Equal(t, v.Map, mock.Index)
-}
-
-func TestVaultLoadIndexReturnsErrorWhenDatabaseLoadIndexReturnsError(t *testing.T) {
-	//-- arrange
-	v := vault.Vault{
-		Path: t.TempDir(),
-		DatabaseEncoder: &database.EncoderMock{
-			DecodeIndexError: errors.New(""),
-		},
-	}
+	v := vault.New("invalid")
 
 	//-- act
 	res := v.LoadIndex()
 
 	//-- assert
-	assert.ErrorContains(t, res, "error loading index map")
+	assert.ErrorContains(t, res, "no such file")
 }
 
-func TestVaultLoadIndexReturnsNoErrorAndLoadsIndexMap(t *testing.T) {
+func TestVaultLoadIndexWithInvalidIndexFileReturnsError(t *testing.T) {
 	//-- arrange
-	mock := &database.EncoderMock{
-		Index: index.IndexMap{
-			"name": uuid.New(),
-		},
-	}
-
-	v := vault.Vault{
-		Path:            t.TempDir(),
-		DatabaseEncoder: mock,
-	}
-	require.NoError(t, os.WriteFile(v.IndexPath(), []byte{}, 0666))
+	v := vault.New(t.TempDir())
+	os.WriteFile(v.IndexPath(), []byte{}, 0666)
 
 	//-- act
 	res := v.LoadIndex()
 
 	//-- assert
-	require.NoError(t, res)
-	assert.Equal(t, mock.Index, v.Map)
+	assert.ErrorContains(t, res, "error decoding index")
 }
