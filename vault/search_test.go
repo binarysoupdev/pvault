@@ -13,12 +13,11 @@ func TestSearchNamesReturnsAllNamesSortedWhenTermEmpty(t *testing.T) {
 	//-- arrange
 	NAMES := []string{"Foo2", "Bar1", "Foo1"}
 
-	v := vault.Vault{
-		Map: index.IndexMap{
-			NAMES[0]: uuid.New(),
-			NAMES[1]: uuid.New(),
-			NAMES[2]: uuid.New(),
-		},
+	v := vault.New(t.TempDir())
+	v.Map = index.IndexMap{
+		NAMES[0]: uuid.Nil,
+		NAMES[1]: uuid.Nil,
+		NAMES[2]: uuid.Nil,
 	}
 
 	//-- act
@@ -32,12 +31,11 @@ func TestSearchNamesReturnsOnlyMatchesSortedWhenTermNotEmpty(t *testing.T) {
 	//-- arrange
 	NAMES := []string{"Foo2", "Bar1", "Foo1"}
 
-	v := vault.Vault{
-		Map: index.IndexMap{
-			NAMES[0]: uuid.New(),
-			NAMES[1]: uuid.New(),
-			NAMES[2]: uuid.New(),
-		},
+	v := vault.New(t.TempDir())
+	v.Map = index.IndexMap{
+		NAMES[0]: uuid.Nil,
+		NAMES[1]: uuid.Nil,
+		NAMES[2]: uuid.Nil,
 	}
 
 	//-- act

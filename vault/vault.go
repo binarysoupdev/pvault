@@ -18,6 +18,14 @@ type Vault struct {
 	logFile *os.File
 }
 
+func New(path string) Vault {
+	return Vault{
+		Path: path,
+		Map:  index.IndexMap{},
+		Log:  log.New(io.Discard, "", 0),
+	}
+}
+
 func InitializeNew(path string) (Vault, error) {
 	if _, err := os.Stat(path); err == nil || !os.IsNotExist(err) {
 		return Vault{}, errors.New("vault path already exists")
@@ -27,10 +35,7 @@ func InitializeNew(path string) (Vault, error) {
 		return Vault{}, err
 	}
 
-	v := Vault{
-		Path: path,
-		Map:  index.IndexMap{},
-	}
+	v := New(path)
 	v.Log, v.logFile = openLog(path)
 
 	if err := v.SaveIndex(); err != nil {
@@ -42,10 +47,7 @@ func InitializeNew(path string) (Vault, error) {
 }
 
 func Open(path string) (Vault, error) {
-	v := Vault{
-		Path: path,
-		Map:  index.IndexMap{},
-	}
+	v := New(path)
 	v.Log, v.logFile = openLog(path)
 
 	return v, v.LoadIndex()
