@@ -12,7 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func TestEncodeEncodesUsingRecordV2(t *testing.T) {
+func TestEncodeEncodesUsingRecordV2Encoding(t *testing.T) {
 	//-- arrange
 	buffer := &bytes.Buffer{}
 	id := make([]byte, 2)

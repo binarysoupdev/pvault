@@ -2,15 +2,15 @@ package index
 
 import (
 	"encoding/binary"
+	"fmt"
 	"io"
 
-	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/google/uuid"
 )
 
-const ENCODING_INDEX_MAP_V1 = 1
+const ENCODING_INDEX_MAP = 1
 
-func (e *Encoder) EncodeIndexMapV1(idx IndexMap) error {
+func (e *Encoder) EncodeIndexMap(idx IndexMap) error {
 	bytes := make([]byte, 2)
 	binary.BigEndian.PutUint16(bytes, uint16(len(idx)))
 	e.buffer.Write(bytes)
@@ -27,7 +27,7 @@ func (e *Encoder) EncodeIndexMapV1(idx IndexMap) error {
 	return e.flushBuffer()
 }
 
-func (d Decoder) DecodeIndexMapV1() (IndexMap, error) {
+func (d Decoder) DecodeIndexMap() (IndexMap, error) {
 	entryCount := make([]byte, 2)
 	if _, err := io.ReadFull(d.reader, entryCount); err != nil {
 		return nil, err
@@ -47,7 +47,7 @@ func (d Decoder) DecodeIndexMapV1() (IndexMap, error) {
 		}
 
 		if len(entry) < 17 {
-			return nil, errors.Format("entry %d too short", i)
+			return nil, fmt.Errorf("entry %d too short", i)
 		}
 
 		idx[string(entry[16:])] = uuid.UUID(entry[:16])

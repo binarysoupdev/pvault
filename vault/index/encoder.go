@@ -28,7 +28,7 @@ func (e *Encoder) Encode(idx IndexMap) error {
 }
 
 func (e *Encoder) selectEncoder() (uint16, encoderFunc) {
-	return ENCODING_INDEX_MAP_V1, e.EncodeIndexMapV1
+	return ENCODING_INDEX_MAP, e.EncodeIndexMap
 }
 
 func (e *Encoder) flushBuffer() error {

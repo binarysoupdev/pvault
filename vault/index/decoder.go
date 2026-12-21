@@ -22,8 +22,8 @@ func (d Decoder) Decode() (IndexMap, error) {
 	}
 
 	switch binary.BigEndian.Uint16(id) {
-	case ENCODING_INDEX_MAP_V1:
-		return d.DecodeIndexMapV1()
+	case ENCODING_INDEX_MAP:
+		return d.DecodeIndexMap()
 	default:
 		return nil, errors.Format("unknown encoding id %d", binary.BigEndian.Uint16(id))
 	}

@@ -89,7 +89,7 @@ func TestDecodeWhereStreamTooShortReturnsError(t *testing.T) {
 	buffer := &bytes.Buffer{}
 
 	//-- act
-	_, res := record.NewDecoder(buffer).DecodeRecordV2(nil)
+	_, res := record.NewDecoder(buffer).Decode(nil)
 
 	//-- assert
 	assert.ErrorIs(t, res, io.EOF)
