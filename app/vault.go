@@ -2,12 +2,9 @@ package app
 
 import (
 	"fmt"
-	"path/filepath"
 	"pvault/app/flags"
-	"time"
 
 	"github.com/binarysoupdev/go-commando/command"
-	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/binarysoupdev/got-style/style"
 )
 
@@ -63,13 +60,12 @@ func (cmd VaultCommand) backup(path string) error {
 	}
 	defer v.Close()
 
-	path = filepath.Join(path, time.Now().Format(time.DateTime))
-
-	if err := v.Backup(path); err != nil {
-		return errors.Chain(err, "error backing vault")
+	path, n, err := v.Backup(path)
+	if err != nil {
+		return err
 	}
 
-	style.BoldCreate.Printf("[+] Created Backup \"%s\"\n", path)
+	style.BoldCreate.Printf("[+] Created Backup \"%s\" (%d files backed)\n", path, n)
 	return nil
 }
 

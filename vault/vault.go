@@ -4,7 +4,6 @@ import (
 	"io"
 	"log"
 	"os"
-	"path/filepath"
 	"pvault/vault/index"
 
 	"github.com/binarysoupdev/go-extensions/errors"
@@ -36,7 +35,10 @@ func InitializeNew(path string) (Vault, error) {
 	}
 
 	v := New(path)
-	v.Log, v.logFile = openLog(path)
+
+	if err := v.openLog(); err != nil {
+		return Vault{}, err
+	}
 
 	if err := v.SaveIndex(); err != nil {
 		return Vault{}, err
@@ -48,8 +50,10 @@ func InitializeNew(path string) (Vault, error) {
 
 func Open(path string) (Vault, error) {
 	v := New(path)
-	v.Log, v.logFile = openLog(path)
 
+	if err := v.openLog(); err != nil {
+		return Vault{}, err
+	}
 	return v, v.LoadIndex()
 }
 
@@ -58,13 +62,4 @@ func (v Vault) Close() error {
 		return v.logFile.Close()
 	}
 	return nil
-}
-
-func openLog(path string) (*log.Logger, *os.File) {
-	file, err := os.OpenFile(filepath.Join(path, "log.txt"), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0666)
-	if err == nil {
-		return log.New(file, "", log.Ldate|log.Ltime), file
-	} else {
-		return log.New(io.Discard, "", 0), nil
-	}
 }

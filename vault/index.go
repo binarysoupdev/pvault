@@ -19,8 +19,11 @@ func (v Vault) SaveIndex() error {
 	defer file.Close()
 
 	if err := index.NewEncoder(file).Encode(v.Map); err != nil {
+		v.Log.Printf("[x] saved index failed: %s\n", err)
 		return fmt.Errorf("error encoding index: %s", err)
 	}
+
+	v.Log.Println("[+] saved index")
 	return nil
 }
 
@@ -33,7 +36,10 @@ func (v *Vault) LoadIndex() error {
 
 	v.Map, err = index.NewDecoder(file).Decode()
 	if err != nil {
+		v.Log.Printf("[x] load index failed: %s\n", err)
 		return fmt.Errorf("error decoding index: %s", err)
 	}
+
+	v.Log.Println("[+] loaded index")
 	return err
 }

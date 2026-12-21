@@ -1,34 +1,57 @@
 package vault
 
 import (
+	"fmt"
+	"io"
 	"os"
 	"path/filepath"
-
-	"github.com/binarysoupdev/go-extensions/errors"
-	"github.com/binarysoupdev/go-extensions/file"
+	"time"
 )
 
-func (v Vault) Backup(path string) error {
-	if err := os.MkdirAll(path, 0755); err != nil {
-		return errors.Chain(err, "error creating backup directory")
+func (v Vault) Backup(path string) (string, int, error) {
+	path = filepath.Join(path, time.Now().Format(time.DateTime))
+	if err := os.Mkdir(path, 0755); err != nil {
+		return "", 0, err
 	}
 
-	if err := v.backupFile(path, v.IndexPath()); err != nil {
-		return errors.Chain(err, "error backing index file")
-	}
-	errs := errors.Errors{}
-
-	for _, id := range v.Map {
-		err := v.backupFile(path, v.RecordPath(id))
-		if err != nil {
-			errs.Add(errors.Chain(err, "error backing record "+id.String()))
+	n := 0
+	for _, file := range v.backupFileList() {
+		if _, err := os.Stat(file); err != nil {
 			continue
 		}
+
+		if err := v.backupFile(path, file); err != nil {
+			return path, n, fmt.Errorf("error backing file: %s", err)
+		}
+		n++
 	}
 
-	return errs.Collapse("\n")
+	return path, n, nil
 }
 
-func (Vault) backupFile(dir string, src string) error {
-	return file.Copy(filepath.Join(dir, filepath.Base(src)), src)
+func (v Vault) backupFileList() []string {
+	files := make([]string, 0, 2+len(v.Map))
+	files = append(files, v.LogPath(), v.IndexPath())
+
+	for _, id := range v.Map {
+		files = append(files, v.RecordPath(id))
+	}
+	return files
+}
+
+func (Vault) backupFile(dest string, src string) error {
+	s, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer s.Close()
+
+	d, err := os.Create(filepath.Join(dest, filepath.Base(src)))
+	if err != nil {
+		return err
+	}
+	defer d.Close()
+
+	_, err = io.Copy(d, s)
+	return err
 }
