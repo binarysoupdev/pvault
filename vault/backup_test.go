@@ -1,7 +1,6 @@
 package vault_test
 
 import (
-	"os"
 	"path/filepath"
 
 	"pvault/vault"
@@ -16,10 +15,10 @@ import (
 
 func TestBackupWherePathNotFoundReturnsError(t *testing.T) {
 	//-- act
-	_, _, res := vault.Vault{}.Backup("invalid/invalid")
+	_, _, res := vault.Vault{}.Backup("invalid")
 
 	//-- assert
-	assert.ErrorIs(t, res, os.ErrNotExist)
+	assert.ErrorContains(t, res, "error creating backup dir")
 }
 
 func TestBackupBacksUpFilesAndIgnoreMissingFiles(t *testing.T) {
