@@ -24,7 +24,7 @@ func TestVaultCommandSuite(t *testing.T) {
 
 //=====================================
 
-func (s *VaultTestSuite) TestRunInitFailsWithInvalidVaultPath() {
+func (s *VaultTestSuite) TestRunInitFailsWhenVaultPathAlreadyExists() {
 	//-- act
 	s.RunCommand("-vault", s.T().TempDir(), "-init")
 
@@ -61,6 +61,7 @@ func (s *VaultTestSuite) TestRunBackupFailsWhenBackupPathAlreadyExists() {
 	//-- arrange
 	v, err := vault.InitializeNew(filepath.Join(s.T().TempDir(), "vault"))
 	s.Require().NoError(err)
+	v.Close()
 
 	//-- act
 	s.RunCommand("-vault", v.Path, "-backup", "not/a/path")
@@ -73,6 +74,7 @@ func (s *VaultTestSuite) TestRunBackupPassesAndBacksUpVault() {
 	//-- arrange
 	v, err := vault.InitializeNew(filepath.Join(s.T().TempDir(), "vault"))
 	s.Require().NoError(err)
+	v.Close()
 
 	out := pipe.OpenStdout(2)
 	defer out.Close()
@@ -102,6 +104,7 @@ func (s *VaultTestSuite) TestRunStatusPasses() {
 	//-- arrange
 	v, err := vault.InitializeNew(filepath.Join(s.T().TempDir(), "vault"))
 	s.Require().NoError(err)
+	v.Close()
 
 	out := pipe.OpenStdout(2)
 	defer out.Close()

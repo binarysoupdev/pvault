@@ -1,12 +1,12 @@
 package vault
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"pvault/vault/record"
 
-	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/google/uuid"
 )
 
@@ -22,7 +22,7 @@ func (v Vault) ValidateRecord(r record.Record) error {
 
 	existingId, ok := v.Map[r.GetName()]
 	if ok && existingId != r.GetID() {
-		return fmt.Errorf("invalid record: name \"%s\" already exists for a different record", r.GetName())
+		return errors.New("invalid record: name already exists for a different record")
 	}
 
 	return nil
@@ -61,7 +61,7 @@ func (v Vault) SaveRecord(r record.Record, password record.PasswordFunc) error {
 func (v Vault) LoadRecord(name string, password record.PasswordFunc) (record.Record, error) {
 	id, ok := v.Map[name]
 	if !ok {
-		return nil, errors.Format("name \"%s\" not found", name)
+		return nil, errors.New("name not found")
 	}
 
 	file, err := os.Open(v.RecordPath(id))
@@ -83,7 +83,7 @@ func (v Vault) LoadRecord(name string, password record.PasswordFunc) (record.Rec
 func (v Vault) DeleteRecord(name string) (uuid.UUID, error) {
 	id, ok := v.Map[name]
 	if !ok {
-		return uuid.Nil, errors.Format("name \"%s\" not found", name)
+		return uuid.Nil, errors.New("name not found")
 	}
 
 	if err := os.Remove(v.RecordPath(id)); err != nil {

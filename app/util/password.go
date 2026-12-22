@@ -11,7 +11,7 @@ const MAX_PASSWORD_LENGTH = 256
 
 func NewRandomPassword(len uint) (string, error) {
 	if len > MAX_PASSWORD_LENGTH {
-		return "", errors.Format("password cannot be greater than %d", MAX_PASSWORD_LENGTH)
+		return "", errors.Format("cannot be longer than %d", MAX_PASSWORD_LENGTH)
 	}
 
 	password := make([]byte, len)

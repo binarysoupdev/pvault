@@ -4,20 +4,15 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"pvault/app/app"
-	"pvault/app/config"
+	"pvault/app"
+	"pvault/app/util"
 	"pvault/vault"
-	"pvault/vault/database"
-	db_v1 "pvault/vault/database/encoder/legacy/v1"
-	"pvault/vault/index"
-	"pvault/vault/meta"
-	meta_v1 "pvault/vault/meta/encoder/v1"
-	record_v2 "pvault/vault/record/record/v2"
-	v2 "pvault/vault/record/record/v2"
+	"pvault/vault/record"
+	"pvault/vault/record/types"
+	"strings"
 	"testing"
 
 	"github.com/binarysoupdev/go-commando/test"
-	"github.com/binarysoupdev/go-extensions/json"
 	"github.com/binarysoupdev/tinsel/pipe"
 	"github.com/google/uuid"
 	"github.com/stretchr/testify/suite"
@@ -25,194 +20,120 @@ import (
 
 type CreateTestSuite struct {
 	test.CommandSuite[*app.CreateCommand]
-	ConfigLoader json.Loader[config.Config]
-	Config       config.Config
-
-	Vault vault.Vault
 }
 
 func TestCreateCommandSuite(t *testing.T) {
-	s := CreateTestSuite{
-		ConfigLoader: json.NewLoader[config.Config](filepath.Join(t.TempDir(), "config.json")),
-	}
-
-	s.CommandSuite = test.NewCommandSuite(app.NewCreateCommand(s.ConfigLoader))
-	suite.Run(t, &s)
+	suite.Run(t, &CreateTestSuite{
+		CommandSuite: test.NewCommandSuite(app.NewCreateCommand()),
+	})
 }
 
-func (s *CreateTestSuite) SetupTest() {
-	s.Config = config.Config{
-		Version:    config.VERSION,
-		VaultPath:  filepath.Join(s.T().TempDir(), "vault"),
-		OutputPath: s.T().TempDir(),
+func (*CreateTestSuite) decodeRecordFile(path string, password record.PasswordFunc) (record.Record, error) {
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
 	}
-	s.Require().NoError(json.MarshalFile(s.Config, s.ConfigLoader.Path))
+	defer file.Close()
 
-	var err error
-	s.Vault, err = vault.InitializeNew(s.Config.VaultPath, "")
-	s.Require().NoError(err)
+	return record.NewDecoder(file).Decode(password)
 }
 
 //=====================================
-
-func (s *CreateTestSuite) TestRunFailsWhenConfigNotFound() {
-	//-- arrange
-	s.Require().NoError(os.Remove(s.ConfigLoader.Path))
-
-	//-- act
-	s.RunCommand()
-
-	//-- assert
-	s.RequireResultFail("invalid config path")
-}
-
-func (s *CreateTestSuite) TestRunFailsWhenConfigVersionUnsupported() {
-	//-- arrange
-	s.Config.Version = config.VERSION + 1
-	s.Require().NoError(json.MarshalFile(s.Config, s.ConfigLoader.Path))
-
-	//-- act
-	s.RunCommand()
-
-	//-- assert
-	s.RequireResultFail(fmt.Sprintf("unsupported config version \"%d\"", s.Config.Version))
-}
-
-func (s *CreateTestSuite) TestRunFailsWhenConfigOutputPathInvalid() {
-	//-- arrange
-	const NAME = "name"
-
-	s.Config.OutputPath = "invalid"
-	s.Require().NoError(json.MarshalFile(s.Config, s.ConfigLoader.Path))
-
-	//-- act
-	s.RunCommand("-name", NAME)
-
-	//-- assert
-	s.RequireResultFail("error validating \"config.output_path\"")
-}
-
-func (s *CreateTestSuite) TestRunFailsWithInvalidVaultPath() {
-	//-- arrange
-	s.Config.VaultPath = "invalid"
-	s.Require().NoError(json.MarshalFile(s.Config, s.ConfigLoader.Path))
-
-	//-- act
-	s.RunCommand()
-
-	//-- assert
-	s.RequireResultFail("vault not found")
-}
-
-func (s *CreateTestSuite) TestRunFailsWhenVaultOutOfDate() {
-	//-- arrange
-	s.Config.VaultPath = s.T().TempDir()
-	s.Require().NoError(json.MarshalFile(s.Config, s.ConfigLoader.Path))
-
-	DATABASE := db_v1.Encoder{}
-
-	META := meta.Metadata{
-		DatabaseVersion: DATABASE.GetVersion(),
-	}
-	s.Require().NoError(meta.SaveMetadata(meta_v1.Encoder{}, s.Config.VaultPath, META))
-	s.Require().NoError(database.SaveIndex(DATABASE, s.Config.VaultPath, index.IndexMap{}))
-
-	//-- act
-	s.RunCommand()
-
-	//-- assert
-	s.RequireResultFail(fmt.Sprintf("vault (@v%d) out-of-date", DATABASE.GetVersion()))
-}
 
 func (s *CreateTestSuite) TestRunFailsWhenNameIsEmpty() {
 	//-- act
 	s.RunCommand("-name", "")
 
 	//-- assert
-	s.RequireResultFail("\"name\" cannot be empty")
+	s.RequireResultFail("name: cannot be empty")
 }
 
-func (s *CreateTestSuite) TestRunFailsWhenPassLengthTooLarge() {
-	//-- arrange
-	const NAME = "name"
-
+func (s *CreateTestSuite) TestRunFailsWhenOutInvalidPath() {
 	//-- act
-	s.RunCommand("-name", NAME, "-pass", fmt.Sprintf("%d", app.MAX_PASS_LENGTH+1))
+	s.RunCommand("-name", "foo", "-out", "invalid")
 
 	//-- assert
-	s.RequireResultFail(fmt.Sprintf("\"pass\" cannot be greater than %d", app.MAX_PASS_LENGTH))
+	s.RequireResultFail("out: invalid path")
+}
+
+func (s *CreateTestSuite) TestRunFailsWhenOutNotDir() {
+	//-- arrange
+	PATH := filepath.Join(s.T().TempDir(), "file.txt")
+	os.WriteFile(PATH, []byte{}, 0666)
+
+	//-- act
+	s.RunCommand("-name", "foo", "-out", PATH)
+
+	//-- assert
+	s.RequireResultFail("out: invalid path")
+}
+
+func (s *CreateTestSuite) TestRunFailsWhenPasswordLengthTooLarge() {
+	//-- act
+	s.RunCommand("-name", "foo", "-password", fmt.Sprintf("%d", util.MAX_PASSWORD_LENGTH+1))
+
+	//-- assert
+	s.RequireResultFail("password: cannot be longer")
+}
+
+func (s *CreateTestSuite) TestRunBackupFailsWhereVaultNotFound() {
+	//-- act
+	s.RunCommand("-vault", "invalid", "-name", "foo")
+
+	//-- assert
+	s.RequireResultFail("vault not found")
 }
 
 func (s *CreateTestSuite) TestRunFailsWhenNameAlreadyExists() {
 	//-- arrange
 	const NAME = "name"
-	const PASSWORD = "Password123!"
 
-	v, err := vault.Open(s.Config.VaultPath)
+	v, err := vault.InitializeNew(filepath.Join(s.T().TempDir(), "vault"))
 	s.Require().NoError(err)
+	defer v.Close()
 
-	s.Require().NoError(v.SaveRecord(v2.NewEmptyRecord(NAME), PASSWORD))
+	s.Require().NoError(v.SaveRecord(types.NewPasswordRecord(NAME), nil))
 
 	//-- act
-	s.RunCommand("-name", NAME)
+	s.RunCommand("-vault", v.Path, "-name", NAME)
 
 	//-- assert
-	s.RequireResultFail(fmt.Sprintf("name \"%s\" already exists", NAME))
+	s.RequireResultFail("name already exists")
 }
 
-func (s *CreateTestSuite) TestRunPassesAndCreatesNewRecord() {
-	//-- arrange
-	const NAME = "name"
-
-	out := pipe.OpenStdout(2)
-	defer out.Close()
-
-	//-- act
-	s.RunCommand("-name", NAME)
-
-	//-- assert
-	s.RequireResultPass()
-
-	line := out.ReadLine()
-	s.Require().Contains(line, "[+] Created Record: ")
-
-	ID, err := uuid.Parse(line[len(line)-36:])
-	s.Require().NoError(err)
-
-	OUTPUT_FILE := filepath.Join(s.Config.OutputPath, ID.String()+".json")
-	s.Assert().Contains(out.ReadLine(), "[+] "+OUTPUT_FILE)
-
-	s.Require().NoError(s.Vault.LoadIndex())
-
-	r1, err := json.UnmarshalFile[v2.Record](OUTPUT_FILE)
-	s.Require().NoError(err)
-
-	r2, err := s.Vault.LoadRecord(NAME, "")
-	s.Require().NoError(err)
-
-	s.Assert().Equal(r1, r2)
-}
-
-func (s *CreateTestSuite) TestRunPassesAndCreatesNewRecordWithRandPassword() {
+func (s *CreateTestSuite) TestRunPassesAndCreatesNewRecordWithNoPassword() {
 	//-- arrange
 	const NAME = "name"
 	const LENGTH = 30
 
+	OUT := s.T().TempDir()
+
+	v, err := vault.InitializeNew(filepath.Join(s.T().TempDir(), "vault"))
+	s.Require().NoError(err)
+	defer v.Close()
+
 	out := pipe.OpenStdout(2)
 	defer out.Close()
 
 	//-- act
-	s.RunCommand("-name", NAME, "-pass", fmt.Sprintf("%d", LENGTH))
+	s.RunCommand("-vault", v.Path, "-name", NAME, "-out", OUT, "-password", fmt.Sprintf("%d", LENGTH))
 
 	//-- assert
 	s.RequireResultPass()
 
-	s.Require().Contains(out.ReadLine(), "[+] Created Record: ")
-	s.Require().NoError(s.Vault.LoadIndex())
+	tokens := strings.Split(out.ReadLine(), ": ")
+	s.Require().Len(tokens, 2)
 
-	r, err := s.Vault.LoadRecord(NAME, "")
+	id, err := uuid.Parse(tokens[1])
 	s.Require().NoError(err)
 
-	s.Require().IsType(record_v2.Record{}, r)
-	s.Assert().Len(r.(record_v2.Record).Password, LENGTH)
+	_, err = s.decodeRecordFile(v.RecordPath(id), nil)
+	s.Require().NoError(err)
+
+	r, err := util.DecodeJSONFile[types.PasswordRecord](filepath.Join(OUT, id.String()+".json"))
+	s.Require().NoError(err)
+	s.Assert().Len(r.Password, LENGTH)
+
+	s.Assert().Contains(tokens[0], "Created Record")
+	s.Assert().Contains(out.ReadLine(), OUT)
 }

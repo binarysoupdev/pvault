@@ -1,7 +1,6 @@
 package vault_test
 
 import (
-	"fmt"
 	"os"
 	"pvault/vault"
 	"pvault/vault/index"
@@ -36,7 +35,7 @@ func TestValidateRecordWhereNameAlreadyExistsForAnotherRecordReturnsError(t *tes
 	res := v.ValidateRecord(RECORD)
 
 	//-- assert
-	assert.ErrorContains(t, res, fmt.Sprintf("name \"%s\" already exists for a different record", RECORD.Name))
+	assert.ErrorContains(t, res, "name already exists")
 }
 
 func TestValidateRecordWhereNameExistsForSameRecordIsValid(t *testing.T) {
@@ -169,7 +168,7 @@ func TestLoadRecordWhereNameNotFoundReturnsError(t *testing.T) {
 	_, res := vault.Vault{}.LoadRecord(RECORD.Name, nil)
 
 	//-- assert
-	assert.ErrorContains(t, res, fmt.Sprintf("name \"%s\" not found", RECORD.Name))
+	assert.ErrorContains(t, res, "name not found")
 }
 
 func TestLoadRecordWhereRecordFileNotFoundReturnsError(t *testing.T) {
@@ -235,7 +234,7 @@ func TestDeleteRecordWhereNameNotFoundReturnsError(t *testing.T) {
 	_, res := vault.Vault{}.DeleteRecord(RECORD.Name)
 
 	//-- assert
-	assert.ErrorContains(t, res, fmt.Sprintf("name \"%s\" not found", RECORD.Name))
+	assert.ErrorContains(t, res, "name not found")
 }
 
 func TestDeleteRecordWhereRecordFileNotFoundReturnsError(t *testing.T) {
