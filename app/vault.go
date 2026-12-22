@@ -49,7 +49,7 @@ func (cmd VaultCommand) initialize() error {
 	}
 	defer v.Close()
 
-	style.BoldCreate.Printf("[+] New Vault Initialized: \"%s\"\n", v.Path)
+	style.BoldCreate.Printf("[+] New Vault Initialized: %s\n", v.Path)
 	return nil
 }
 
@@ -65,7 +65,8 @@ func (cmd VaultCommand) backup(path string) error {
 		return err
 	}
 
-	style.BoldCreate.Printf("[+] Created Backup \"%s\" (%d files backed)\n", path, n)
+	style.BoldCreate.Printf("[+] Created Backup: %s\n", path)
+	fmt.Printf("[%d] files backed\n", n)
 	return nil
 }
 
@@ -76,7 +77,7 @@ func (cmd VaultCommand) status() error {
 	}
 	defer v.Close()
 
-	style.Success.Printf("Loaded \"%s\"\n", v.Path)
+	style.Success.Printf("Loaded: %s\n", v.Path)
 	fmt.Printf("[%d] records found\n", len(v.Map))
 
 	return nil

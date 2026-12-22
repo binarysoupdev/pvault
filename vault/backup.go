@@ -11,7 +11,7 @@ import (
 func (v Vault) Backup(path string) (string, int, error) {
 	path = filepath.Join(path, time.Now().Format(time.DateTime))
 	if err := os.Mkdir(path, 0755); err != nil {
-		return "", 0, err
+		return "", 0, fmt.Errorf("error creating backup dir: %s", err)
 	}
 
 	n := 0

@@ -52,7 +52,7 @@ func InitializeNew(path string) (Vault, error) {
 func Open(path string) (Vault, error) {
 	v := New(path)
 	if _, err := os.Stat(v.IndexPath()); err != nil {
-		return Vault{}, fmt.Errorf("vault not found at path \"%s\"", path)
+		return Vault{}, fmt.Errorf("vault not found: %s", path)
 	}
 
 	if err := v.openLog(); err != nil {
