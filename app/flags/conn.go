@@ -5,24 +5,11 @@ import (
 	"net"
 	"pvault/app/util"
 	"pvault/vault/conn"
-	"pvault/vault/record"
 
 	"github.com/binarysoupdev/cryptool/crypt"
 	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/binarysoupdev/got-style/style"
-	"github.com/google/uuid"
 )
-
-type Vault interface {
-	Close() error
-
-	SearchNames(term string) ([]string, error)
-
-	ValidateRecord(r record.Record) error
-	SaveRecord(r record.Record, password record.PasswordFunc) error
-	LoadRecord(name string, password record.PasswordFunc) (record.Record, error)
-	DeleteRecord(name string) (uuid.UUID, error)
-}
 
 type ConnFlags struct {
 	remote *string
