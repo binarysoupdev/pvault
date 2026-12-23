@@ -26,12 +26,12 @@ func PromptPassword(prompt string) string {
 	return string(password)
 }
 
-func PromptNumber(prompt string, fallback int) int {
-	num, err := strconv.Atoi(Prompt(prompt))
-	if err != nil {
-		return fallback
+func PromptNumber(prompt string, min, max int) int {
+	for {
+		if num, err := strconv.Atoi(Prompt(prompt)); err == nil && num >= min && num <= max {
+			return num
+		}
 	}
-	return num
 }
 
 func readStdin() string {

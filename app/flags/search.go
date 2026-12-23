@@ -9,31 +9,23 @@ import (
 	"github.com/binarysoupdev/got-style/style"
 )
 
-var RESULT_STYLE = style.New(style.YELLOW)
-var HIGHLIGHT_STYLE = style.New(style.YELLOW, style.UNDERLINE)
-
 type SearchFlags struct {
 	term *string
+
+	highlightStyle style.Style
+	resultStyle    style.Style
 }
 
 func NewSearchFlags(flags *flag.FlagSet) SearchFlags {
 	return SearchFlags{
-		term: flags.String("s", "", "the search term"),
+		term:           flags.String("s", "", "the search term"),
+		highlightStyle: style.New(style.YELLOW, style.UNDERLINE),
+		resultStyle:    style.New(style.YELLOW),
 	}
 }
 
 func (f SearchFlags) Term() string {
 	return *f.term
-}
-
-func (f SearchFlags) Display(v Vault) error {
-	names, err := v.SearchNames(*f.term)
-	if err != nil {
-		return err
-	}
-
-	f.displayMatches(names)
-	return nil
 }
 
 func (f SearchFlags) Select(v Vault) (string, error) {
@@ -45,20 +37,14 @@ func (f SearchFlags) Select(v Vault) (string, error) {
 	if len(names) == 0 {
 		return "", errors.New("no matches found")
 	}
+	f.displayMatches(names)
 
 	if len(names) == 1 {
-		f.displayMatch(names[0], 0)
 		return names[0], nil
 	}
 
-	f.displayMatches(names)
-	index := util.PromptNumber("Enter INDEX: ", -1)
-
-	if index < 0 || index >= len(names) {
-		return "", errors.Format("invalid index \"%d\"", index)
-	}
-
-	return names[index], nil
+	index := util.PromptNumber("Enter INDEX: ", 1, len(names))
+	return names[index-1], nil
 }
 
 func (f SearchFlags) displayMatches(matches []string) {
@@ -71,7 +57,7 @@ func (f SearchFlags) displayMatch(match string, index int) {
 	start := strings.Index(strings.ToLower(match), strings.ToLower(*f.term))
 	end := start + len(*f.term)
 
-	RESULT_STYLE.Printf("[%d] %s", index, match[:start])
-	HIGHLIGHT_STYLE.Print(match[start:end])
-	RESULT_STYLE.Println(match[end:])
+	f.resultStyle.Printf("[%d] %s", index+1, match[:start])
+	f.highlightStyle.Print(match[start:end])
+	f.resultStyle.Println(match[end:])
 }
