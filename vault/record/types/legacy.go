@@ -15,6 +15,13 @@ type LegacyRecord struct {
 	RecoveryCodes []string  `json:"recovery_codes"`
 }
 
+func NewLegacyRecord(name string) LegacyRecord {
+	return LegacyRecord{
+		ID:   uuid.New(),
+		Name: name,
+	}
+}
+
 func (r LegacyRecord) GetID() uuid.UUID {
 	return r.ID
 }
@@ -23,7 +30,7 @@ func (r LegacyRecord) GetName() string {
 	return r.Name
 }
 
-func (r LegacyRecord) Upgrade() PasswordRecord {
+func (r LegacyRecord) Upgrade() *PasswordRecord {
 	other := map[string]any{}
 
 	if r.URL != "" {
@@ -33,7 +40,7 @@ func (r LegacyRecord) Upgrade() PasswordRecord {
 		other["recovery_codes"] = r.RecoveryCodes
 	}
 
-	return PasswordRecord{
+	return &PasswordRecord{
 		ID:       r.ID,
 		Name:     r.Name,
 		Username: r.Username,

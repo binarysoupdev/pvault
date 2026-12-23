@@ -226,6 +226,28 @@ func TestLoadRecordReturnsRecord(t *testing.T) {
 	assert.Equal(t, &RECORD, res)
 }
 
+func TestLoadRecordWithLegacyRecordReturnsUpgradedRecord(t *testing.T) {
+	//-- arrange
+	RECORD := types.NewLegacyRecord("name")
+
+	v := vault.New(t.TempDir())
+	v.Map = index.IndexMap{
+		RECORD.Name: RECORD.ID,
+	}
+
+	file, _ := os.Create(v.RecordPath(RECORD.ID))
+	record.NewEncoder(file).Encode(RECORD, nil)
+	file.Close()
+
+	//-- act
+	res, err := v.LoadRecord(RECORD.Name, nil)
+
+	//-- assert
+	require.NoError(t, err)
+	assert.IsType(t, &types.PasswordRecord{}, res)
+	assert.Equal(t, RECORD.ID, res.GetID())
+}
+
 func TestDeleteRecordWhereNameNotFoundReturnsError(t *testing.T) {
 	//-- arrange
 	RECORD := types.NewPasswordRecord("name")

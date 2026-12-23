@@ -1,125 +1,67 @@
 package app_test
 
 import (
-	"fmt"
 	"os"
 	"path/filepath"
-	"pvault/app/app"
-	"pvault/app/config"
+	"pvault/app"
+	"pvault/app/util"
 	"pvault/vault"
-	"pvault/vault/database"
-	db_v1 "pvault/vault/database/encoder/legacy/v1"
-	"pvault/vault/index"
-	"pvault/vault/meta"
-	meta_v1 "pvault/vault/meta/encoder/v1"
-	record_v1 "pvault/vault/record/record/legacy/v1"
-	record_v2 "pvault/vault/record/record/v2"
+	"pvault/vault/record/types"
 	"testing"
 
 	"github.com/binarysoupdev/go-commando/test"
-	"github.com/binarysoupdev/go-extensions/json"
 	"github.com/binarysoupdev/tinsel/pipe"
-	"github.com/google/uuid"
 	"github.com/stretchr/testify/suite"
 )
 
 type UnlockTestSuite struct {
 	test.CommandSuite[*app.UnlockCommand]
-	ConfigLoader json.Loader[config.Config]
-	Config       config.Config
-
-	Vault    vault.Vault
-	Record   record_v2.Record
-	Password string
 }
 
 func TestUnlockCommandSuite(t *testing.T) {
-	s := UnlockTestSuite{
-		ConfigLoader: json.NewLoader[config.Config](filepath.Join(t.TempDir(), "config.json")),
-	}
-
-	s.CommandSuite = test.NewCommandSuite(app.NewUnlockCommand(s.ConfigLoader))
-	suite.Run(t, &s)
+	suite.Run(t, &UnlockTestSuite{
+		CommandSuite: test.NewCommandSuite(app.NewUnlockCommand()),
+	})
 }
 
-func (s *UnlockTestSuite) SetupTest() {
-	s.Config = config.Config{
-		Version:    config.VERSION,
-		VaultPath:  filepath.Join(s.T().TempDir(), "vault"),
-		OutputPath: s.T().TempDir(),
-	}
-	s.Require().NoError(json.MarshalFile(s.Config, s.ConfigLoader.Path))
+//========================================================
 
-	s.Record = record_v2.NewEmptyRecord("name")
-	s.Password = "Password123!"
+func (s *UnlockTestSuite) TestRunFailsWhenOutInvalidPath() {
+	//-- act
+	s.RunCommand("-out", "invalid")
 
-	var err error
-	s.Vault, err = vault.InitializeNew(s.Config.VaultPath, "")
+	//-- assert
+	s.RequireResultFail("out: invalid path")
+}
+
+func (s *UnlockTestSuite) TestRunFailsWhenOutNotDir() {
+	//-- arrange
+	PATH := filepath.Join(s.T().TempDir(), "file.txt")
+	os.WriteFile(PATH, []byte{}, 0666)
+
+	//-- act
+	s.RunCommand("-out", PATH)
+
+	//-- assert
+	s.RequireResultFail("out: invalid path")
+}
+
+func (s *UnlockTestSuite) TestRunFailsWhereVaultNotFound() {
+	//-- act
+	s.RunCommand("-vault", "not/found", "-out", s.T().TempDir())
+
+	//-- assert
+	s.RequireResultFail("vault not found")
+}
+
+func (s *UnlockTestSuite) TestRunFailsWhenNoSearchResults() {
+	//-- arrange
+	v, err := vault.InitializeNew(filepath.Join(s.T().TempDir(), "vault"))
 	s.Require().NoError(err)
-
-	s.Require().NoError(s.Vault.SaveRecord(s.Record, s.Password))
-}
-
-//=====================================
-
-func (s *UnlockTestSuite) TestRunFailsWhenConfigNotFound() {
-	//-- arrange
-	s.Require().NoError(os.Remove(s.ConfigLoader.Path))
+	defer v.Close()
 
 	//-- act
-	s.RunCommand()
-
-	//-- assert
-	s.RequireResultFail("invalid config path")
-}
-
-func (s *UnlockTestSuite) TestRunFailsWhenConfigVersionUnsupported() {
-	//-- arrange
-	s.Config.Version = config.VERSION + 1
-	s.Require().NoError(json.MarshalFile(s.Config, s.ConfigLoader.Path))
-
-	//-- act
-	s.RunCommand()
-
-	//-- assert
-	s.RequireResultFail(fmt.Sprintf("unsupported config version \"%d\"", s.Config.Version))
-}
-
-func (s *UnlockTestSuite) TestRunFailsWhenConfigOutputPathInvalid() {
-	//-- arrange
-	s.Config.OutputPath = "invalid"
-	s.Require().NoError(json.MarshalFile(s.Config, s.ConfigLoader.Path))
-
-	//-- act
-	s.RunCommand("-s", s.Record.Name)
-
-	//-- assert
-	s.RequireResultFail("error validating \"config.output_path\"")
-}
-
-func (s *UnlockTestSuite) TestRunFailsWhenVaultOutOfDate() {
-	//-- arrange
-	s.Config.VaultPath = s.T().TempDir()
-	s.Require().NoError(json.MarshalFile(s.Config, s.ConfigLoader.Path))
-
-	DATABASE := db_v1.Encoder{}
-
-	META := meta.Metadata{
-		DatabaseVersion: DATABASE.GetVersion(),
-	}
-	s.Require().NoError(meta.SaveMetadata(meta_v1.Encoder{}, s.Config.VaultPath, META))
-	s.Require().NoError(database.SaveIndex(DATABASE, s.Config.VaultPath, index.IndexMap{}))
-
-	//-- act
-	s.RunCommand("-s", s.Record.Name)
-
-	//-- assert
-	s.RequireResultFail(fmt.Sprintf("vault (@v%d) out-of-date", DATABASE.GetVersion()))
-}
-
-func (s *UnlockTestSuite) TestRunFailsWhenNoResults() {
-	//-- act
-	s.RunCommand("-s", "no match")
+	s.RunCommand("-vault", v.Path, "-out", s.T().TempDir(), "-s", "no match")
 
 	//-- assert
 	s.RequireResultFail("no matches found")
@@ -127,78 +69,62 @@ func (s *UnlockTestSuite) TestRunFailsWhenNoResults() {
 
 func (s *UnlockTestSuite) TestRunFailsWithIncorrectPassword() {
 	//-- arrange
+	const PASSWORD = "Password123!"
+	const NAME = "name"
+
+	v, err := vault.InitializeNew(filepath.Join(s.T().TempDir(), "vault"))
+	s.Require().NoError(err)
+	defer v.Close()
+
+	v.SaveRecord(types.NewPasswordRecord(NAME), func() string { return PASSWORD })
+
 	io := pipe.OpenStdio(1, 2, false)
 	defer io.Close()
 
 	//-- act
-	io.Queue("PASSWORD: ", s.Password+"x")
+	io.Queue("PASSWORD: ", PASSWORD+"x")
 	io.EndQueue()
 
-	s.RunCommand("-s", s.Record.Name)
+	s.RunCommand("-vault", v.Path, "-out", s.T().TempDir(), "-s", NAME)
 
 	//-- assert
-	s.RequireResultFail("error loading vault record")
+	s.RequireResultFail("error decoding record")
 
-	s.Assert().Contains(io.ReadLine(), s.Record.Name)
+	s.Assert().Contains(io.ReadLine(), NAME)
 	s.Assert().Contains(io.ReadLine(), "Enter PASSWORD")
 }
 
 func (s *UnlockTestSuite) TestRunPassesAndUnlocksRecord() {
 	//-- arrange
-	OUTPUT_FILE := filepath.Join(s.Config.OutputPath, s.Record.ID.String()+".json")
+	const PASSWORD = "Password123!"
+
+	v, err := vault.InitializeNew(filepath.Join(s.T().TempDir(), "vault"))
+	s.Require().NoError(err)
+	defer v.Close()
+
+	RECORD := types.NewPasswordRecord("name")
+	v.SaveRecord(RECORD, func() string { return PASSWORD })
+
+	OUT := filepath.Join(s.T().TempDir(), RECORD.ID.String()+".json")
 
 	io := pipe.OpenStdio(1, 4, false)
 	defer io.Close()
 
 	//-- act
-	io.Queue("PASSWORD: ", s.Password)
+	io.Queue("PASSWORD: ", PASSWORD)
 	io.EndQueue()
 
-	s.RunCommand("-s", s.Record.Name)
+	s.RunCommand("-vault", v.Path, "-out", filepath.Dir(OUT), "-s", RECORD.Name)
 
 	//-- assert
 	s.RequireResultPass()
 
-	s.Assert().Contains(io.ReadLine(), s.Record.Name)
-	s.Assert().Contains(io.ReadLine(), "Enter PASSWORD")
-	s.Assert().Contains(io.ReadLine(), "[=] Loaded Record: "+s.Record.ID.String())
-	s.Assert().Contains(io.ReadLine(), "[+] "+OUTPUT_FILE)
-
-	record, err := json.UnmarshalFile[record_v2.Record](OUTPUT_FILE)
+	r, err := util.DecodeJSONFile[types.PasswordRecord](OUT)
 	s.Require().NoError(err)
-	s.Assert().Equal(s.Record, record)
-}
+	s.Assert().Equal(RECORD, r)
 
-func (s *UnlockTestSuite) TestRunPassesAndOutputRecordWasUpgradedWhenUnlockingOlderVersion() {
-	//-- arrange
-	r1 := record_v1.Record{
-		ID:       uuid.New(),
-		Name:     "record v1",
-		Username: "foo",
-		Password: "bar",
-	}
-	s.Require().NoError(s.Vault.SaveRecord(r1, s.Password))
-
-	OUTPUT_FILE := filepath.Join(s.Config.OutputPath, r1.ID.String()+".json")
-
-	io := pipe.OpenStdio(1, 4, false)
-	defer io.Close()
-
-	//-- act
-	io.Queue("PASSWORD: ", s.Password)
-	io.EndQueue()
-
-	s.RunCommand("-s", r1.Name)
-
-	//-- assert
-	s.RequireResultPass()
-
-	s.Assert().Contains(io.ReadLine(), r1.Name)
+	s.Assert().Contains(io.ReadLine(), RECORD.Name)
 	s.Assert().Contains(io.ReadLine(), "Enter PASSWORD")
-	s.Assert().Contains(io.ReadLine(), "[=] Loaded Record: "+r1.ID.String())
-	s.Assert().Contains(io.ReadLine(), "[+] "+OUTPUT_FILE)
-
-	record, err := json.UnmarshalFile[record_v2.Record](OUTPUT_FILE)
-	s.Require().NoError(err)
-	s.Assert().Equal(r1.Upgrade(), record)
+	s.Assert().Contains(io.ReadLine(), "Loaded Record")
+	s.Assert().Contains(io.ReadLine(), OUT)
 }

@@ -1,14 +1,10 @@
 package app
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
 	"pvault/app/flags"
 	"pvault/app/util"
 	"pvault/vault/record"
-	"pvault/vault/record/types"
 
 	"github.com/binarysoupdev/go-commando/command"
 	"github.com/binarysoupdev/got-style/style"
@@ -20,6 +16,7 @@ type UnlockCommand struct {
 
 	vault  flags.VaultFlags
 	search flags.SearchFlags
+	output flags.OutputFlags
 }
 
 func NewUnlockCommand() *UnlockCommand {
@@ -32,13 +29,17 @@ func (cmd *UnlockCommand) Initialize() error {
 	cmd.InitFlagSet(cmd.Name, cmd.Description)
 	cmd.vault = flags.NewVaultFlags(cmd.Flags)
 	cmd.search = flags.NewSearchFlags(cmd.Flags)
+	cmd.output = flags.NewOutputFlags(cmd.Flags)
 
 	return nil
 }
 
 func (cmd UnlockCommand) Run(args []string) error {
-	out := cmd.Flags.String("out", ".", "output path for the new record")
 	cmd.ParseFlags(args)
+
+	if err := cmd.output.ValidatePath(); err != nil {
+		return err
+	}
 
 	r, err := cmd.loadRecord()
 	if err != nil {
@@ -46,8 +47,8 @@ func (cmd UnlockCommand) Run(args []string) error {
 	}
 	style.BoldInfo.Printf("[=] Loaded Record: %s\n", r.GetID().String())
 
-	path := filepath.Join(*out, r.GetID().String()+".json")
-	if err := cmd.outputRecord(r, path); err != nil {
+	path, err := cmd.output.SaveRecord(r)
+	if err != nil {
 		return fmt.Errorf("error saving output record: %s", err)
 	}
 	style.Create.Printf("[+] %s\n", path)
@@ -67,28 +68,7 @@ func (cmd UnlockCommand) loadRecord() (record.Record, error) {
 		return nil, err
 	}
 
-	r, err := v.LoadRecord(name, cmd.promptPassword)
-	if err != nil {
-		return nil, err
-	}
-
-	if v, ok := r.(*types.LegacyRecord); ok {
-		return v.Upgrade(), nil
-	}
-	return r, nil
-}
-
-func (cmd UnlockCommand) outputRecord(r record.Record, path string) error {
-	file, err := os.Create(path)
-	if err != nil {
-		return err
-	}
-	defer file.Close()
-
-	e := json.NewEncoder(file)
-	e.SetIndent("", "    ")
-
-	return e.Encode(r)
+	return v.LoadRecord(name, cmd.promptPassword)
 }
 
 func (cmd UnlockCommand) promptPassword() string {

@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"pvault/vault/record"
+	"pvault/vault/record/types"
 
 	"github.com/google/uuid"
 )
@@ -77,7 +78,13 @@ func (v Vault) LoadRecord(name string, password record.PasswordFunc) (record.Rec
 	}
 
 	v.Log.Printf("[=] loaded vault record %s with name \"%s\"\n", id.String(), name)
-	return r, nil
+
+	switch t := r.(type) {
+	case *types.LegacyRecord:
+		return t.Upgrade(), nil
+	default:
+		return r, nil
+	}
 }
 
 func (v Vault) DeleteRecord(name string) (uuid.UUID, error) {

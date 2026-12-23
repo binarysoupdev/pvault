@@ -2,8 +2,6 @@ package app
 
 import (
 	"fmt"
-	"os"
-	"path/filepath"
 	"pvault/app/flags"
 	"pvault/app/util"
 	"pvault/vault/record"
@@ -18,7 +16,8 @@ type CreateCommand struct {
 	command.CommandBase
 	command.FlagCommand
 
-	vault flags.VaultFlags
+	vault  flags.VaultFlags
+	output flags.OutputFlags
 }
 
 func NewCreateCommand() *CreateCommand {
@@ -30,6 +29,7 @@ func NewCreateCommand() *CreateCommand {
 func (cmd *CreateCommand) Initialize() error {
 	cmd.InitFlagSet(cmd.Name, cmd.Description)
 	cmd.vault = flags.NewVaultFlags(cmd.Flags)
+	cmd.output = flags.NewOutputFlags(cmd.Flags)
 
 	return nil
 }
@@ -37,16 +37,13 @@ func (cmd *CreateCommand) Initialize() error {
 func (cmd CreateCommand) Run(args []string) error {
 	name := cmd.Flags.String("name", "", "name of the record")
 	pass := cmd.Flags.Uint("password", 0, "populate the password field with a random n-len string")
-	out := cmd.Flags.String("out", ".", "output path for the new record")
 	cmd.ParseFlags(args)
-
-	const MAX_PASS_LENGTH = 256
 
 	if *name == "" {
 		return errors.New("name: cannot be empty")
 	}
-	if stat, err := os.Stat(*out); err != nil || !stat.IsDir() {
-		return errors.New("out: invalid path")
+	if err := cmd.output.ValidatePath(); err != nil {
+		return err
 	}
 
 	r, err := cmd.newRecord(*name, *pass)
@@ -59,12 +56,12 @@ func (cmd CreateCommand) Run(args []string) error {
 	}
 	style.BoldCreate.Printf("[+] Created Record: %s\n", r.GetID().String())
 
-	path := filepath.Join(*out, r.GetID().String()+".json")
-	if err := util.EncodeJSONFile(r, path, "    "); err != nil {
-		return err
+	path, err := cmd.output.SaveRecord(r)
+	if err != nil {
+		return fmt.Errorf("error saving output record: %s", err)
 	}
-
 	style.Create.Printf("[+] %s\n", path)
+
 	return nil
 }
 

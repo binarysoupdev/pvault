@@ -15,7 +15,7 @@ type InputFlags struct {
 
 func NewInputFlags(flags *flag.FlagSet) InputFlags {
 	return InputFlags{
-		path: flags.String("in", "", "the input record"),
+		path: flags.String("in", "", "the input record path"),
 	}
 }
 
