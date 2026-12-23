@@ -12,7 +12,6 @@ type SearchCommand struct {
 
 	vault  flags.VaultFlags
 	search flags.SearchFlags
-	conn   flags.ConnFlags
 }
 
 func NewSearchCommand() *SearchCommand {
@@ -23,9 +22,8 @@ func NewSearchCommand() *SearchCommand {
 
 func (cmd *SearchCommand) Initialize() error {
 	cmd.InitFlagSet(cmd.Name, cmd.Description)
-	cmd.vault = flags.NewVaultFlags(cmd.Flags)
+	cmd.vault = flags.NewVaultFlagsWithRemote(cmd.Flags)
 	cmd.search = flags.NewSearchFlags(cmd.Flags)
-	cmd.conn = flags.NewConnFlags(cmd.Flags, cmd.vault)
 
 	return nil
 }
@@ -33,7 +31,7 @@ func (cmd *SearchCommand) Initialize() error {
 func (cmd SearchCommand) Run(args []string) error {
 	cmd.ParseFlags(args)
 
-	v, err := cmd.conn.OpenLocalOrRemote()
+	v, err := cmd.vault.OpenLocalOrRemote()
 	if err != nil {
 		return err
 	}

@@ -37,7 +37,7 @@ func (cmd *CopyCommand) Initialize() error {
 	}
 
 	cmd.InitFlagSet(cmd.Name, cmd.Description)
-	cmd.vault = flags.NewVaultFlags(cmd.Flags)
+	cmd.vault = flags.NewVaultFlagsWithRemote(cmd.Flags)
 	cmd.search = flags.NewSearchFlags(cmd.Flags)
 
 	return nil
@@ -65,7 +65,7 @@ func (cmd CopyCommand) Run(args []string) error {
 }
 
 func (cmd CopyCommand) loadRecord() (record.Record, error) {
-	v, err := cmd.vault.OpenLocal()
+	v, err := cmd.vault.OpenLocalOrRemote()
 	if err != nil {
 		return nil, err
 	}

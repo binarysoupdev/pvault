@@ -42,9 +42,7 @@ func (c Client) LoadRecord(name string, password record.PasswordFunc) (record.Re
 	if err := checkResponse(c); err != nil {
 		return nil, err
 	}
-
-	//TODO: create new decoder that can read from stream
-	return nil, sendErrorResponse(c, errors.New("not implemented"))
+	return record.NewDecoder(c).Decode(nil)
 }
 
 func (h Host) handleLoadRecordRequest(conn io.ReadWriter) error {
@@ -55,8 +53,8 @@ func (h Host) handleLoadRecordRequest(conn io.ReadWriter) error {
 		return sendErrorResponse(conn, errors.Chain(err, "invalid load record request"))
 	}
 
-	// TODO: get password from request
-	_, err := h.vault.LoadRecord(req.Name, func() string { return req.Password })
+	// TODO: get password from another request
+	r, err := h.vault.LoadRecord(req.Name, func() string { return req.Password })
 	if err != nil {
 		return sendErrorResponse(conn, err)
 	}
@@ -64,7 +62,5 @@ func (h Host) handleLoadRecordRequest(conn io.ReadWriter) error {
 	if _, err := conn.Write([]byte{STATUS_OK}); err != nil {
 		return err
 	}
-
-	//TODO: create new encoder that can write to stream
-	return sendErrorResponse(conn, errors.New("not implemented"))
+	return record.NewEncoder(conn).Encode(r, nil)
 }

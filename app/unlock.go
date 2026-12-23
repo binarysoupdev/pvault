@@ -27,7 +27,7 @@ func NewUnlockCommand() *UnlockCommand {
 
 func (cmd *UnlockCommand) Initialize() error {
 	cmd.InitFlagSet(cmd.Name, cmd.Description)
-	cmd.vault = flags.NewVaultFlags(cmd.Flags)
+	cmd.vault = flags.NewVaultFlagsWithRemote(cmd.Flags)
 	cmd.search = flags.NewSearchFlags(cmd.Flags)
 	cmd.output = flags.NewOutputFlags(cmd.Flags)
 
@@ -57,7 +57,7 @@ func (cmd UnlockCommand) Run(args []string) error {
 }
 
 func (cmd UnlockCommand) loadRecord() (record.Record, error) {
-	v, err := cmd.vault.OpenLocal()
+	v, err := cmd.vault.OpenLocalOrRemote()
 	if err != nil {
 		return nil, err
 	}

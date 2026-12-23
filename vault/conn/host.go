@@ -30,13 +30,19 @@ func (h Host) Handle(conn io.ReadWriter) error {
 			return nil // quit
 		}
 
-		switch route[0] {
-		case REQUEST_SEARCH:
-			return h.handleSearchRequest(conn)
-		case REQUEST_LOAD_RECORD:
-			return h.handleLoadRecordRequest(conn)
-		default:
-			return sendErrorResponse(conn, errors.Format("invalid request %d", route[0]))
+		if err := h.router(conn, route[0]); err != nil {
+			return err
 		}
+	}
+}
+
+func (h Host) router(conn io.ReadWriter, route byte) error {
+	switch route {
+	case REQUEST_SEARCH:
+		return h.handleSearchRequest(conn)
+	case REQUEST_LOAD_RECORD:
+		return h.handleLoadRecordRequest(conn)
+	default:
+		return sendErrorResponse(conn, errors.Format("invalid request %d", route))
 	}
 }

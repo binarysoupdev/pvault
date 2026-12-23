@@ -60,6 +60,7 @@ func (cmd HostCommand) Run(args []string) error {
 		if err != nil {
 			return errors.Chain(err, "error accepting new client")
 		}
+		defer c.Close()
 
 		log.Println(style.Create.Sprintf("[+] Accepted Client: %s", c.RemoteAddr().String()))
 		v.Log.Printf("[+] connected to client: %s\n", c.RemoteAddr().String())
