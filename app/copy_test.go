@@ -1,7 +1,6 @@
 package app_test
 
 import (
-	"fmt"
 	"path/filepath"
 	"pvault/app"
 	"pvault/tools/clipboard"
@@ -148,7 +147,7 @@ func (s *CopyTestSuite) TestRunFailsWhenErrorCopyingToClipboard() {
 
 	//-- assert
 	s.RequireResultFail("error copying to clipboard")
-	s.Assert().Contains(io.ReadLine(), fmt.Sprintf("WARNING: %s", CLIPBOARD_ERROR))
+	s.Assert().Contains(io.ReadLine(), CLIPBOARD_ERROR)
 
 	s.Assert().Contains(io.ReadLine(), RECORD.Name)
 	s.Assert().Contains(io.ReadLine(), "Enter PASSWORD")

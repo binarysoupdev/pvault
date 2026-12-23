@@ -33,7 +33,7 @@ func NewCopyCommand(clipboard clipboard.Clipboard, qrcode qrcode.Renderer) *Copy
 
 func (cmd *CopyCommand) Initialize() error {
 	if err := cmd.clipboard.CheckUnsupported(); err != nil {
-		style.Warning.Printf("WARNING: %s\n", err)
+		fmt.Printf("%s %s\n", style.Warning.Sprint("WARNING:"), err)
 	}
 
 	cmd.InitFlagSet(cmd.Name, cmd.Description)
