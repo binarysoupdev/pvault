@@ -38,7 +38,7 @@ func (*CreateTestSuite) decodeRecordFile(path string, password record.PasswordFu
 	return record.NewDecoder(file).Decode(password)
 }
 
-//=====================================
+//========================================================
 
 func (s *CreateTestSuite) TestRunFailsWhenNameIsEmpty() {
 	//-- act
@@ -78,7 +78,7 @@ func (s *CreateTestSuite) TestRunFailsWhenPasswordLengthTooLarge() {
 
 func (s *CreateTestSuite) TestRunBackupFailsWhereVaultNotFound() {
 	//-- act
-	s.RunCommand("-vault", "invalid", "-name", "foo")
+	s.RunCommand("-vault", "not/found", "-name", "foo")
 
 	//-- assert
 	s.RequireResultFail("vault not found")

@@ -22,7 +22,7 @@ func TestVaultCommandSuite(t *testing.T) {
 	})
 }
 
-//=====================================
+//========================================================
 
 func (s *VaultTestSuite) TestRunInitFailsWhenVaultPathAlreadyExists() {
 	//-- act
@@ -51,7 +51,7 @@ func (s *VaultTestSuite) TestRunInitPassesAndInitializesVault() {
 
 func (s *VaultTestSuite) TestRunBackupFailsWhereVaultNotFound() {
 	//-- act
-	s.RunCommand("-vault", "invalid", "-backup", "path")
+	s.RunCommand("-vault", "not/found", "-backup", "path")
 
 	//-- assert
 	s.RequireResultFail("vault not found")

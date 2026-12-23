@@ -1,11 +1,11 @@
 package app
 
 import (
+	"errors"
 	"pvault/app/flags"
 	"pvault/app/util"
 
 	"github.com/binarysoupdev/go-commando/command"
-	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/binarysoupdev/got-style/style"
 	"github.com/google/uuid"
 )
