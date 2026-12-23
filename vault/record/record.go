@@ -9,6 +9,8 @@ import (
 type Record interface {
 	GetID() uuid.UUID
 	GetName() string
+
+	Copy() string
 }
 
 func Validate(r Record) error {

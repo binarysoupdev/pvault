@@ -13,3 +13,7 @@ func (m Mock) GetID() uuid.UUID {
 func (m Mock) GetName() string {
 	return "mock"
 }
+
+func (m Mock) Copy() string {
+	return ""
+}

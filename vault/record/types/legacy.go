@@ -30,6 +30,10 @@ func (r LegacyRecord) GetName() string {
 	return r.Name
 }
 
+func (r LegacyRecord) Copy() string {
+	return r.Password
+}
+
 func (r LegacyRecord) Upgrade() *PasswordRecord {
 	other := map[string]any{}
 

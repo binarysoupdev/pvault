@@ -29,3 +29,7 @@ func (r PasswordRecord) GetID() uuid.UUID {
 func (r PasswordRecord) GetName() string {
 	return r.Name
 }
+
+func (r PasswordRecord) Copy() string {
+	return r.Password
+}

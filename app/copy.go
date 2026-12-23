@@ -6,10 +6,9 @@ import (
 	"pvault/app/util"
 	"pvault/tools/clipboard"
 	"pvault/tools/qrcode"
-	"pvault/vault/record/types"
+	"pvault/vault/record"
 
 	"github.com/binarysoupdev/go-commando/command"
-	"github.com/binarysoupdev/go-extensions/errors"
 	"github.com/binarysoupdev/got-style/style"
 )
 
@@ -45,7 +44,6 @@ func (cmd *CopyCommand) Initialize() error {
 }
 
 func (cmd CopyCommand) Run(args []string) error {
-	username := cmd.Flags.Bool("username", false, "copy username instead of password")
 	qr := cmd.Flags.Bool("qr", false, "render as a qrcode")
 	show := cmd.Flags.Bool("show", false, "print to console")
 	cmd.ParseFlags(args)
@@ -56,79 +54,52 @@ func (cmd CopyCommand) Run(args []string) error {
 	}
 	style.BoldInfo.Printf("[=] Loaded Record: %s\n", r.GetID().String())
 
-	var field string
-	if *username {
-		style.Info.Print("[=] USERNAME")
-		field = r.Username
-	} else {
-		style.Info.Print("[=] PASSWORD")
-		field = r.Password
-	}
-
 	switch {
 	case *qr:
-		return cmd.renderToQRCode(field)
+		return cmd.copyToQRCode(r)
 	case *show:
-		return cmd.printField(field)
+		return cmd.copyToTerminal(r)
 	default:
-		return cmd.copyToClipboard(field)
+		return cmd.copyToClipboard(r)
 	}
 }
 
-func (cmd CopyCommand) loadRecord() (types.PasswordRecord, error) {
+func (cmd CopyCommand) loadRecord() (record.Record, error) {
 	v, err := cmd.vault.OpenLocal()
 	if err != nil {
-		return types.PasswordRecord{}, err
+		return nil, err
 	}
 	defer v.Close()
 
 	name, err := cmd.search.Select(v)
 	if err != nil {
-		return types.PasswordRecord{}, err
+		return nil, err
 	}
 
-	r, err := v.LoadRecord(name, cmd.promptPassword)
-	if err != nil {
-		return types.PasswordRecord{}, err
-	}
-
-	switch v := r.(type) {
-	case *types.PasswordRecord:
-		return *v, nil
-	case *types.LegacyRecord:
-		return v.Upgrade(), nil
-	default:
-		return types.PasswordRecord{}, errors.New("unsupported record type")
-	}
+	return v.LoadRecord(name, cmd.promptPassword)
 }
 
 func (cmd CopyCommand) promptPassword() string {
 	return util.PromptPassword("Enter PASSWORD: ")
 }
 
-func (cmd CopyCommand) renderToQRCode(field string) error {
-	style.Info.Println(" rendered as QR-Code")
-
-	err := cmd.qrcode.RenderToStdout(field)
-	if err != nil {
-		return errors.Chain(err, "error rendering qr-code")
-	}
-
+func (cmd CopyCommand) copyToTerminal(r record.Record) error {
+	fmt.Println(r.Copy())
 	return nil
 }
 
-func (cmd CopyCommand) printField(field string) error {
-	fmt.Printf(": %s\n", field)
+func (cmd CopyCommand) copyToQRCode(r record.Record) error {
+	if err := cmd.qrcode.RenderToStdout(r.Copy()); err != nil {
+		return fmt.Errorf("error rendering qr-code: %s", err)
+	}
 	return nil
 }
 
-func (cmd CopyCommand) copyToClipboard(field string) error {
-	style.Info.Println(" copied to clipboard")
-
-	err := cmd.clipboard.Write(field)
-	if err != nil {
-		return errors.Chain(err, "error copying to clipboard")
+func (cmd CopyCommand) copyToClipboard(r record.Record) error {
+	if err := cmd.clipboard.Write(r.Copy()); err != nil {
+		return fmt.Errorf("error copying to clipboard: %s", err)
 	}
 
+	style.Info.Println("copied to clipboard")
 	return nil
 }
