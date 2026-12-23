@@ -22,6 +22,10 @@ func NewSearchFlags(flags *flag.FlagSet) SearchFlags {
 	}
 }
 
+func (f SearchFlags) Term() string {
+	return *f.term
+}
+
 func (f SearchFlags) Display(v Vault) error {
 	names, err := v.SearchNames(*f.term)
 	if err != nil {

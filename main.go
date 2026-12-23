@@ -41,7 +41,7 @@ func buildRunner() command.Runner {
 
 	return command.NewRunner(
 		app.NewVaultCommand(),
-		app.NewSearchCommand(),
+		app.NewListCommand(),
 		app.NewCreateCommand(),
 		app.NewLockCommand(),
 		app.NewUnlockCommand(),
