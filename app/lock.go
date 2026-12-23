@@ -1,13 +1,11 @@
 package app
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"pvault/app/flags"
 	"pvault/app/util"
 	"pvault/vault/record"
-	"pvault/vault/record/types"
 
 	"github.com/binarysoupdev/go-commando/command"
 	"github.com/binarysoupdev/go-extensions/errors"
@@ -19,6 +17,7 @@ type LockCommand struct {
 	command.FlagCommand
 
 	vault flags.VaultFlags
+	input flags.InputFlags
 }
 
 func NewLockCommand() *LockCommand {
@@ -30,21 +29,21 @@ func NewLockCommand() *LockCommand {
 func (cmd *LockCommand) Initialize() error {
 	cmd.InitFlagSet(cmd.Name, cmd.Description)
 	cmd.vault = flags.NewVaultFlags(cmd.Flags)
+	cmd.input = flags.NewInputFlags(cmd.Flags)
 
 	return nil
 }
 
 func (cmd LockCommand) Run(args []string) error {
-	in := cmd.Flags.String("in", "", "path to the record JSON")
 	cmd.ParseFlags(args)
 
-	if *in == "" {
-		return errors.New("\"in\" cannot be empty")
+	if err := cmd.input.ValidatePath(); err != nil {
+		return err
 	}
 
-	r, err := cmd.parseRecord(*in)
+	r, err := cmd.input.LoadRecord()
 	if err != nil {
-		return fmt.Errorf("invalid source record: %s", err)
+		return fmt.Errorf("invalid input record: %s", err)
 	}
 
 	if err := cmd.saveRecord(r); err != nil {
@@ -52,23 +51,12 @@ func (cmd LockCommand) Run(args []string) error {
 	}
 	style.BoldCreate.Printf("[+] Saved Record: %s\n", r.GetID().String())
 
-	if err = os.Remove(*in); err != nil {
+	if err := os.Remove(cmd.input.Path()); err != nil {
 		return err
 	}
+	style.Delete.Printf("[-] %s\n", cmd.input.Path())
 
-	style.Delete.Printf("[-] %s\n", *in)
 	return nil
-}
-
-func (cmd LockCommand) parseRecord(path string) (record.Record, error) {
-	file, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer file.Close()
-
-	var r types.PasswordRecord
-	return r, json.NewDecoder(file).Decode(&r)
 }
 
 func (cmd LockCommand) saveRecord(r record.Record) error {
@@ -79,11 +67,11 @@ func (cmd LockCommand) saveRecord(r record.Record) error {
 	defer v.Close()
 
 	if err := v.ValidateRecord(r); err != nil {
-		return fmt.Errorf("invalid record: %s", err)
+		return err
 	}
 	style.Success.Println("[=] Record Verified")
 
-	password := util.PromptPassword("Enter PASSWORD: ")
+	password := util.PromptPassword("New PASSWORD: ")
 	if util.PromptPassword("Verify PASSWORD: ") != password {
 		return errors.New("passwords do not match")
 	}

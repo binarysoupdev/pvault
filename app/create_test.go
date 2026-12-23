@@ -76,7 +76,7 @@ func (s *CreateTestSuite) TestRunFailsWhenPasswordLengthTooLarge() {
 	s.RequireResultFail("password: cannot be longer")
 }
 
-func (s *CreateTestSuite) TestRunBackupFailsWhereVaultNotFound() {
+func (s *CreateTestSuite) TestRunFailsWhereVaultNotFound() {
 	//-- act
 	s.RunCommand("-vault", "not/found", "-name", "foo")
 

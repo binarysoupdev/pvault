@@ -24,7 +24,7 @@ func TestDeleteCommandSuite(t *testing.T) {
 
 //========================================================
 
-func (s *DeleteTestSuite) TestRunBackupFailsWhereVaultNotFound() {
+func (s *DeleteTestSuite) TestRunFailsWhereVaultNotFound() {
 	//-- act
 	s.RunCommand("-vault", "not/found")
 
