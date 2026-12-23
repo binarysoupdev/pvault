@@ -7,11 +7,6 @@ import (
 	"github.com/binarysoupdev/go-extensions/errors"
 )
 
-const (
-	REQUEST_SEARCH      = iota
-	REQUEST_LOAD_RECORD = iota
-)
-
 type Host struct {
 	vault vault.Vault
 }
@@ -38,8 +33,10 @@ func (h Host) Handle(conn io.ReadWriter) error {
 
 func (h Host) router(conn io.ReadWriter, route byte) error {
 	switch route {
-	case REQUEST_SEARCH:
-		return h.handleSearchRequest(conn)
+	case REQUEST_SEARCH_NAMES:
+		return h.handleSearchNamesRequest(conn)
+	case REQUEST_SEARCH_RECORDS:
+		return h.handleSearchRecordsRequest(conn)
 	case REQUEST_LOAD_RECORD:
 		return h.handleLoadRecordRequest(conn)
 	default:

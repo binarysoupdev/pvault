@@ -26,7 +26,7 @@ func NewListCommand() *ListCommand {
 
 func (cmd *ListCommand) Initialize() error {
 	cmd.InitFlagSet(cmd.Name, cmd.Description)
-	cmd.vault = flags.NewVaultFlags(cmd.Flags)
+	cmd.vault = flags.NewVaultFlagsWithRemote(cmd.Flags)
 	cmd.search = flags.NewSearchFlags(cmd.Flags)
 
 	return nil
@@ -49,7 +49,7 @@ func (cmd ListCommand) Run(args []string) error {
 }
 
 func (cmd ListCommand) searchRecords() ([]vault.SearchRecord, error) {
-	v, err := cmd.vault.OpenLocal()
+	v, err := cmd.vault.OpenLocalOrRemote()
 	if err != nil {
 		return nil, err
 	}

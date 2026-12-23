@@ -20,6 +20,7 @@ type Vault interface {
 	Close() error
 
 	SearchNames(term string) ([]string, error)
+	SearchRecords(term string) ([]vault.SearchRecord, error)
 
 	ValidateRecord(r record.Record) error
 	SaveRecord(r record.Record, password record.PasswordFunc) error

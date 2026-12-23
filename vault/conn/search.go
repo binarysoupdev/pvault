@@ -3,15 +3,18 @@ package conn
 import (
 	"encoding/json"
 	"io"
+	"pvault/vault"
 
 	"github.com/binarysoupdev/go-extensions/errors"
 )
 
+const (
+	REQUEST_SEARCH_NAMES   = 1
+	REQUEST_SEARCH_RECORDS = 2
+)
+
 type searchRequest struct {
 	Term string
-}
-type searchResponse struct {
-	Names []string
 }
 
 func (c Client) SearchNames(term string) ([]string, error) {
@@ -19,7 +22,7 @@ func (c Client) SearchNames(term string) ([]string, error) {
 		Term: term,
 	}
 
-	if _, err := c.Write([]byte{REQUEST_SEARCH}); err != nil {
+	if _, err := c.Write([]byte{REQUEST_SEARCH_NAMES}); err != nil {
 		return nil, err
 	}
 	if err := json.NewEncoder(c).Encode(req); err != nil {
@@ -30,15 +33,15 @@ func (c Client) SearchNames(term string) ([]string, error) {
 		return nil, err
 	}
 
-	res := searchResponse{}
+	res := []string{}
 	if err := json.NewDecoder(c).Decode(&res); err != nil {
 		return nil, errors.Chain(err, "error decoding search result")
 	}
-	return res.Names, nil
+	return res, nil
 }
 
-func (h Host) handleSearchRequest(conn io.ReadWriter) error {
-	h.vault.Log.Println("[=] received search request")
+func (h Host) handleSearchNamesRequest(conn io.ReadWriter) error {
+	h.vault.Log.Println("[=] received search names request")
 	req := searchRequest{}
 
 	if err := json.NewDecoder(conn).Decode(&req); err != nil {
@@ -46,12 +49,48 @@ func (h Host) handleSearchRequest(conn io.ReadWriter) error {
 	}
 
 	names, _ := h.vault.SearchNames(req.Term)
-	res := searchResponse{
-		Names: names,
-	}
 
 	if _, err := conn.Write([]byte{STATUS_OK}); err != nil {
 		return err
 	}
-	return json.NewEncoder(conn).Encode(res)
+	return json.NewEncoder(conn).Encode(names)
+}
+
+func (c Client) SearchRecords(term string) ([]vault.SearchRecord, error) {
+	req := searchRequest{
+		Term: term,
+	}
+
+	if _, err := c.Write([]byte{REQUEST_SEARCH_RECORDS}); err != nil {
+		return nil, err
+	}
+	if err := json.NewEncoder(c).Encode(req); err != nil {
+		return nil, err
+	}
+
+	if err := checkResponse(c); err != nil {
+		return nil, err
+	}
+
+	res := []vault.SearchRecord{}
+	if err := json.NewDecoder(c).Decode(&res); err != nil {
+		return nil, errors.Chain(err, "error decoding search result")
+	}
+	return res, nil
+}
+
+func (h Host) handleSearchRecordsRequest(conn io.ReadWriter) error {
+	h.vault.Log.Println("[=] received search records request")
+	req := searchRequest{}
+
+	if err := json.NewDecoder(conn).Decode(&req); err != nil {
+		return sendErrorResponse(conn, errors.Chain(err, "invalid search request"))
+	}
+
+	records, _ := h.vault.SearchRecords(req.Term)
+
+	if _, err := conn.Write([]byte{STATUS_OK}); err != nil {
+		return err
+	}
+	return json.NewEncoder(conn).Encode(records)
 }

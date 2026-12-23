@@ -9,6 +9,8 @@ import (
 	"github.com/google/uuid"
 )
 
+const REQUEST_LOAD_RECORD = 3
+
 type recordRequest struct {
 	Name     string
 	Password string
