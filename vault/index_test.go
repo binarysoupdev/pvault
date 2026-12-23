@@ -45,8 +45,6 @@ func TestVaultSaveIndexWithInvalidPathReturnsError(t *testing.T) {
 	assert.ErrorIs(t, res, os.ErrNotExist)
 }
 
-//TODO: TestVaultSaveIndexWithNilIndexReturnsError
-
 func TestVaultLoadIndexWithInvalidPathReturnsError(t *testing.T) {
 	//-- arrange
 	v := vault.New("invalid")

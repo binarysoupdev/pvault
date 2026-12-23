@@ -61,18 +61,20 @@ func (cmd ListCommand) searchRecords() ([]vault.SearchRecord, error) {
 func (cmd ListCommand) printRecords(records []vault.SearchRecord) error {
 	style.New(style.BOLD, style.UNDERLINE).Printf("%d records\n", len(records))
 	for _, r := range records {
-		fmt.Printf("%s\t | %s\t | %s\n", r.Name, r.Modified.Format(time.DateOnly), r.ID.String())
+		fmt.Printf("%s\t | %s\t | %s\t | %s\n", r.Name, r.Modified.Format(time.DateOnly), r.Hash, r.ID.String())
 	}
 	return nil
 }
 
 func (cmd ListCommand) renderMarkdown(records []vault.SearchRecord) error {
+	// TODO: save to file
+
 	fmt.Printf("%s | %d records\n---\n", time.Now().Format(time.DateOnly), len(records))
-	fmt.Println("| Name | Mod Time | UUID |")
-	fmt.Println("|---|---|---|")
+	fmt.Println("| Name | Mod Time | UUID | SHA-256 |")
+	fmt.Println("|---|---|---|---|")
 
 	for _, r := range records {
-		fmt.Printf("| %s | %s | %s |\n", r.Name, r.Modified.Format(time.DateOnly), r.ID.String())
+		fmt.Printf("| %s | %s | %s | %s |\n", r.Name, r.Modified.Format(time.DateOnly), r.ID.String(), r.Hash)
 	}
 	return nil
 }

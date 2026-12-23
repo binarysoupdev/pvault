@@ -69,7 +69,9 @@ func (cmd LockCommand) saveRecord(r record.Record) error {
 	if err := v.ValidateRecord(r); err != nil {
 		return err
 	}
-	style.Success.Println("[=] Record Verified")
+	style.Success.Printf("[=] Record Verified: \"%s\"\n", r.GetName())
+
+	// TODO: display warning if record will be overridden
 
 	password := util.PromptPassword("New PASSWORD: ")
 	if util.PromptPassword("Verify PASSWORD: ") != password {

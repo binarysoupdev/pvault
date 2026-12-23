@@ -1,6 +1,8 @@
 package vault
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"os"
 	"slices"
 	"time"
@@ -12,6 +14,7 @@ type SearchRecord struct {
 	Name     string
 	ID       uuid.UUID
 	Modified time.Time
+	Hash     string
 }
 
 func (v Vault) SearchNames(term string) ([]string, error) {
@@ -35,15 +38,19 @@ func (v Vault) SearchRecords(term string) ([]SearchRecord, error) {
 	for _, name := range names {
 		id := v.Map[name]
 
-		stat, err := os.Stat(v.RecordPath(id))
-		if err != nil || stat.IsDir() {
+		bytes, err := os.ReadFile(v.RecordPath(id))
+		if err != nil {
 			continue
 		}
+
+		hash := sha256.Sum256(bytes)
+		stat, _ := os.Stat(v.RecordPath(id))
 
 		records = append(records, SearchRecord{
 			Name:     name,
 			ID:       id,
 			Modified: stat.ModTime(),
+			Hash:     hex.EncodeToString(hash[:]),
 		})
 	}
 	return records, nil
