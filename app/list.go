@@ -33,6 +33,7 @@ func (cmd *ListCommand) Initialize() error {
 }
 
 func (cmd ListCommand) Run(args []string) error {
+	md := cmd.Flags.Bool("markdown", false, "render as markdown")
 	cmd.ParseFlags(args)
 
 	records, err := cmd.searchRecords()
@@ -40,7 +41,11 @@ func (cmd ListCommand) Run(args []string) error {
 		return err
 	}
 
-	return cmd.displayRecords(records)
+	if *md {
+		return cmd.renderMarkdown(records)
+	} else {
+		return cmd.printRecords(records)
+	}
 }
 
 func (cmd ListCommand) searchRecords() ([]vault.SearchRecord, error) {
@@ -53,10 +58,21 @@ func (cmd ListCommand) searchRecords() ([]vault.SearchRecord, error) {
 	return v.SearchRecords(cmd.search.Term())
 }
 
-func (cmd ListCommand) displayRecords(records []vault.SearchRecord) error {
+func (cmd ListCommand) printRecords(records []vault.SearchRecord) error {
 	style.New(style.BOLD, style.UNDERLINE).Printf("%d records\n", len(records))
 	for _, r := range records {
 		fmt.Printf("%s\t | %s\t | %s\n", r.Name, r.Modified.Format(time.DateOnly), r.ID.String())
+	}
+	return nil
+}
+
+func (cmd ListCommand) renderMarkdown(records []vault.SearchRecord) error {
+	fmt.Printf("%s | %d records\n---\n", time.Now().Format(time.DateOnly), len(records))
+	fmt.Println("| Name | Mod Time | UUID |")
+	fmt.Println("|---|---|---|")
+
+	for _, r := range records {
+		fmt.Printf("| %s | %s | %s |\n", r.Name, r.Modified.Format(time.DateOnly), r.ID.String())
 	}
 	return nil
 }
